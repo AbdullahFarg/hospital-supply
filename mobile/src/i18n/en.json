@@ -62,6 +62,8 @@
     "issueQty": "Issue",
     "requested": "Requested",
     "shortageHint": "Less than requested — shortage {{count}}",
+    "outOfStock": "Out of stock",
+    "belowMin": "Below min",
     "fulfilAll": "Fulfil all",
     "fulfilPartial": "Partial fulfil",
     "expiryInput": "Expiry date (YYYY-MM-DD), optional"

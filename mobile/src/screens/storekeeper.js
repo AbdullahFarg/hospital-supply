@@ -128,6 +128,10 @@ function StockItem({ item, onDone }) {
   const [expiry, setExpiry] = useState('');
   const [busy, setBusy] = useState(false);
   const unit = t(`unit.${item.unit}`);
+  const stockQty = Number(item.stock_qty);
+  const minQty = Number(item.min_qty);
+  const outOfStock = stockQty === 0;
+  const belowMin = stockQty > 0 && stockQty < minQty;
 
   const receive = async () => {
     setBusy(true);
@@ -160,13 +164,36 @@ function StockItem({ item, onDone }) {
             {t('store.min', { count: item.min_qty })}
           </Text>
         </View>
-        {item.expired ? (
-          <View style={styles.expiredBadge}>
-            <Icon name="alert-circle-outline" size={13} color={colors.danger} />
-            <Text style={styles.expiredText}>{t('store.expired')}</Text>
-          </View>
-        ) : null}
       </View>
+
+      {(outOfStock || belowMin || item.expired) ? (
+        <View style={styles.badges}>
+          {outOfStock ? (
+            <View style={[styles.itemBadge, styles.itemBadgeDanger]}>
+              <Icon name="alert-circle-outline" size={13} color={colors.danger} />
+              <Text style={[styles.itemBadgeText, { color: colors.danger }]}>
+                {t('store.outOfStock')}
+              </Text>
+            </View>
+          ) : null}
+          {belowMin ? (
+            <View style={[styles.itemBadge, styles.itemBadgeWarning]}>
+              <Icon name="alert-outline" size={13} color={colors.warning} />
+              <Text style={[styles.itemBadgeText, { color: colors.warning }]}>
+                {t('store.belowMin')}
+              </Text>
+            </View>
+          ) : null}
+          {item.expired ? (
+            <View style={[styles.itemBadge, styles.itemBadgeDanger]}>
+              <Icon name="alert-circle-outline" size={13} color={colors.danger} />
+              <Text style={[styles.itemBadgeText, { color: colors.danger }]}>
+                {t('store.expired')}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {item.expiry_date ? (
         <Text style={styles.expiry}>{t('store.expiry', { date: item.expiry_date })}</Text>
@@ -356,17 +383,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
-  expiredBadge: {
+  badges: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  itemBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: radius.pill,
-    backgroundColor: colors.dangerSurface,
   },
-  expiredText: {
-    color: colors.danger,
+  itemBadgeDanger: { backgroundColor: colors.dangerSurface },
+  itemBadgeWarning: { backgroundColor: colors.warningSurface },
+  itemBadgeText: {
     fontFamily: fonts.medium,
     fontSize: 10,
   },

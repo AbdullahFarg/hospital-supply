@@ -62,6 +62,8 @@
     "issueQty": "المصروف",
     "requested": "المطلوب",
     "shortageHint": "أقل من المطلوب — سيُسجل نقص {{count}}",
+    "outOfStock": "نفد",
+    "belowMin": "تحت الحد",
     "fulfilAll": "تنفيذ كامل",
     "fulfilPartial": "تنفيذ جزئي",
     "expiryInput": "تاريخ الصلاحية (YYYY-MM-DD) اختياري"
