@@ -85,7 +85,6 @@ export default function Login() {
                   autoCorrect={false}
                   autoComplete="username"
                   editable={!busy}
-                  placeholder={t('login.username')}
                   returnKeyType="next"
                   value={username}
                   onChangeText={change(setUsername)}
@@ -96,7 +95,6 @@ export default function Login() {
                 <Input
                   autoComplete="current-password"
                   editable={!busy}
-                  placeholder={t('login.password')}
                   returnKeyType="go"
                   secureTextEntry
                   value={password}
