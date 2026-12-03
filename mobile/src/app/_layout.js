@@ -1,3 +1,10 @@
+import {
+  IBMPlexSansArabic_400Regular,
+  IBMPlexSansArabic_500Medium,
+  IBMPlexSansArabic_600SemiBold,
+  IBMPlexSansArabic_700Bold,
+  useFonts,
+} from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -7,12 +14,18 @@ import { SessionProvider, useSession } from '../lib/session';
 function Routes() {
   const { loading, user } = useSession();
   const [languageReady, setLanguageReady] = useState(false);
+  const [fontsLoaded, fontError] = useFonts({
+    IBMPlexSansArabic_400Regular,
+    IBMPlexSansArabic_500Medium,
+    IBMPlexSansArabic_600SemiBold,
+    IBMPlexSansArabic_700Bold,
+  });
 
   useEffect(() => {
     initLanguage().finally(() => setLanguageReady(true));
   }, []);
 
-  if (loading || !languageReady) {
+  if (loading || !languageReady || (!fontsLoaded && !fontError)) {
     return (
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <ActivityIndicator />
