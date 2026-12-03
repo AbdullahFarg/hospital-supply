@@ -232,8 +232,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   headerButton: {
-    width: 38,
-    height: 38,
+    width: 48,
+    height: 48,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -242,8 +242,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.18)',
   },
   languageButton: {
-    height: 38,
-    paddingHorizontal: 10,
+    height: 48,
+    paddingHorizontal: 12,
     borderRadius: radius.pill,
     flexDirection: 'row',
     alignItems: 'center',

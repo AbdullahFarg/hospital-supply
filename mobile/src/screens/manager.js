@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertRow, BarRow, DailyChart, DashboardHeader, EmptyState, ErrorBanner, KpiCard, SectionCard,
 } from '../components/dashboard';
@@ -39,6 +40,7 @@ function formatDate(value, language) {
 export default function Manager() {
   const { t, i18n } = useTranslation();
   const { signOut } = useSession();
+  const insets = useSafeAreaInsets();
   const { data, error, loading, reload } = useLoad(load);
   const period = data?.days ?? 14;
 
@@ -160,7 +162,7 @@ export default function Manager() {
       {header}
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
         refreshControl={(
           <RefreshControl
             refreshing={loading}
