@@ -42,8 +42,10 @@
     "approve": "Approve",
     "reject": "Reject",
     "reason": "Reason for rejection",
+    "reasonRequired": "A rejection reason is required",
     "confirmReject": "Confirm rejection",
     "rejectedBecause": "Rejected: {{reason}}",
+    "partialLine": "Issued {{fulfilled}} of {{requested}}",
     "fulfill": "Fulfil",
     "given": "Issued of {{count}}"
   },

@@ -42,8 +42,10 @@
     "approve": "موافقة",
     "reject": "رفض",
     "reason": "سبب الرفض",
+    "reasonRequired": "سبب الرفض إجباري",
     "confirmReject": "تأكيد الرفض",
     "rejectedBecause": "سبب الرفض: {{reason}}",
+    "partialLine": "تم صرف {{fulfilled}} من {{requested}}",
     "fulfill": "تنفيذ",
     "given": "المصروف من {{count}}"
   },

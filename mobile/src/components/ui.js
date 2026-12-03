@@ -10,7 +10,7 @@ import { AppScreen, SurfaceCard } from './shell';
 export { colors };
 
 export function Button({
-  title, onPress, kind = 'primary', disabled, loading,
+  title, onPress, kind = 'primary', disabled, loading, icon,
 }) {
   const outline = kind === 'outline';
   const danger = kind === 'danger';
@@ -35,7 +35,16 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={outline ? colors.primary : '#FFFFFF'} size="small" />
       ) : (
-        <Text style={[styles.buttonText, outline && styles.outlineText]}>{title}</Text>
+        <>
+          {icon ? (
+            <Icon
+              name={icon}
+              size={18}
+              color={outline ? colors.primary : '#FFFFFF'}
+            />
+          ) : null}
+          <Text style={[styles.buttonText, outline && styles.outlineText]}>{title}</Text>
+        </>
       )}
     </Pressable>
   );
