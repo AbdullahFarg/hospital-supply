@@ -17,7 +17,7 @@ function formatDateTime(value) {
 }
 
 export function RequestCard({ request, children, showLines = true }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <Card>
       <Title>{t('request.title', { id: request.id })}</Title>
@@ -29,7 +29,10 @@ export function RequestCard({ request, children, showLines = true }) {
 
       <View style={styles.meta}>
         <Text style={styles.metaText}>{localName(request, 'department_name')}</Text>
-        <Text style={styles.metaText}>{request.requested_by_name}</Text>
+        {/* The leading mark keeps a Latin name on the screen's side (web uses the first letter). */}
+        <Text style={styles.metaText}>
+          {(i18n.dir() === 'rtl' ? '‏' : '‎') + request.requested_by_name}
+        </Text>
         <View style={styles.metaDateRow}>
           <Icon name="calendar-clock" size={13} color={colors.muted} />
           <Text style={styles.metaDate}>{formatDateTime(request.created_at)}</Text>
