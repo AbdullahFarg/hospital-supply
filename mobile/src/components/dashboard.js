@@ -1,8 +1,9 @@
 import { MaterialDesignIcons as Icon } from '@react-native-vector-icons/material-design-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ActivityIndicator, Pressable, StyleSheet, Text, View,
+  ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cardShadow, colors, fonts, radius, spacing, tones } from '../ui/theme';
@@ -27,28 +28,34 @@ export function DashboardHeader({
             accessibilityRole="button"
             accessibilityLabel={t('refresh')}
             onPress={onRefresh}
-            style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.headerHit, pressed && styles.pressed]}
           >
-            {refreshing
-              ? <ActivityIndicator color="#FFFFFF" size="small" />
-              : <Icon name="refresh" size={18} color="#FFFFFF" />}
+            <View style={styles.headerButtonVisual}>
+              {refreshing
+                ? <ActivityIndicator color="#FFFFFF" size="small" />
+                : <Icon name="refresh" size={17} color="#FFFFFF" />}
+            </View>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('otherLanguage')}
             onPress={onLanguage}
-            style={({ pressed }) => [styles.languageButton, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.languageHit, pressed && styles.pressed]}
           >
-            <Icon name="translate" size={16} color="#FFFFFF" />
-            <Text style={styles.languageText} numberOfLines={1}>{t('otherLanguage')}</Text>
+            <View style={styles.languageVisual}>
+              <Icon name="translate" size={15} color="#FFFFFF" />
+              <Text style={styles.languageText} numberOfLines={1}>{t('otherLanguage')}</Text>
+            </View>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('logout')}
             onPress={onLogout}
-            style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.headerHit, pressed && styles.pressed]}
           >
-            <Icon name="logout" size={18} color="#FFFFFF" />
+            <View style={styles.headerButtonVisual}>
+              <Icon name="logout" size={17} color="#FFFFFF" />
+            </View>
           </Pressable>
         </View>
       </View>
@@ -67,18 +74,87 @@ export function DashboardHeader({
   );
 }
 
-export function KpiCard({ icon, label, value, note, tone = 'primary' }) {
+export function TimeSummary({ approval, fulfillment }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.timeCard}>
+      <View style={styles.timeHeader}>
+        <View style={styles.timeHeaderIcon}>
+          <Icon name="clock-fast" size={17} color={colors.primary} />
+        </View>
+        <Text style={styles.timeTitle}>{t('dashboard.timeSummary')}</Text>
+      </View>
+      <View style={styles.timeRow}>
+        <View style={styles.timeBlock}>
+          <Text style={styles.timeLabel}>{t('dashboard.approvalTime')}</Text>
+          <Text style={styles.timeValue} numberOfLines={1} adjustsFontSizeToFit>
+            {approval.median}
+          </Text>
+          <Text style={styles.timeNote} numberOfLines={1}>
+            {t('dashboard.average', { value: approval.average })}
+          </Text>
+        </View>
+        <View style={styles.timeDivider} />
+        <View style={styles.timeBlock}>
+          <Text style={styles.timeLabel}>{t('dashboard.fulfillmentTime')}</Text>
+          <Text style={styles.timeValue} numberOfLines={1} adjustsFontSizeToFit>
+            {fulfillment.median}
+          </Text>
+          <Text style={styles.timeNote} numberOfLines={1}>
+            {t('dashboard.average', { value: fulfillment.average })}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function Reveal({ children, delay = 0, style }) {
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: 360,
+      delay,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  }, [delay, progress]);
+
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          opacity: progress,
+          transform: [{
+            translateY: progress.interpolate({
+              inputRange: [0, 1],
+              outputRange: [10, 0],
+            }),
+          }],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+export function KpiCard({ icon, label, value, tone = 'primary' }) {
   const palette = tones[tone];
   return (
     <View style={styles.kpiCard}>
-      <View style={[styles.iconTile, { backgroundColor: palette.surface }]}>
-        <Icon name={icon} size={18} color={palette.color} />
+      <View style={[styles.kpiIcon, { backgroundColor: palette.surface }]}>
+        <Icon name={icon} size={17} color={palette.color} />
       </View>
-      <Text style={styles.kpiLabel} numberOfLines={2}>{label}</Text>
-      <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      {note ? <Text style={styles.kpiNote} numberOfLines={2}>{note}</Text> : null}
+      <View style={styles.kpiBody}>
+        <Text style={styles.kpiLabel} numberOfLines={2}>{label}</Text>
+        <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit>
+          {value}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -103,11 +179,17 @@ export function SectionCard({
   );
 }
 
-export function EmptyState() {
+export function EmptyState({ icon = 'check-circle-outline' }) {
   const { t } = useTranslation();
   return (
     <View style={styles.empty}>
-      <Icon name="package-variant-closed" size={22} color={colors.muted} />
+      <View style={styles.emptyArt}>
+        <View style={[styles.emptyDot, { backgroundColor: colors.accent }]} />
+        <View style={styles.emptyCircle}>
+          <Icon name={icon} size={24} color={colors.primary} />
+        </View>
+        <View style={[styles.emptyDotSmall, { backgroundColor: colors.success }]} />
+      </View>
       <Text style={styles.emptyText}>{t('empty')}</Text>
     </View>
   );
@@ -140,45 +222,86 @@ export function BarRow({
   );
 }
 
-function dayLabel(day, isToday, t) {
-  if (isToday) return t('dashboard.todayShort');
+function dayParts(day) {
   const date = new Date(`${day}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? day.slice(5) : String(date.getDate());
+  if (Number.isNaN(date.getTime())) return null;
+  return {
+    day: String(date.getDate()),
+    month: String(date.getMonth() + 1),
+  };
 }
 
-export function DailyChart({ daily }) {
+function AnimatedBar({
+  height, color, opacity, delay,
+}) {
+  const value = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(value, {
+      toValue: height,
+      duration: 480,
+      delay,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [delay, height, value]);
+
+  return (
+    <Animated.View
+      style={[styles.chartBar, { height: value, backgroundColor: color, opacity }]}
+    />
+  );
+}
+
+export function DailyChart({ daily, rangeFrom, rangeTo }) {
   const { t } = useTranslation();
   const max = Math.max(1, ...daily.map((day) => day.requests));
 
   return (
-    <View style={styles.chart}>
-      {daily.map((day, index) => {
-        const isToday = index === daily.length - 1;
-        const height = day.requests === 0
-          ? 3
-          : Math.max(6, Math.round((day.requests / max) * 92));
-        const showLabel = index % 3 === 0 || isToday;
-        return (
-          <View key={day.day} style={styles.chartColumn}>
-            <Text style={[styles.chartValue, isToday && styles.chartValueToday]}>
-              {day.requests}
-            </Text>
-            <View
-              style={[
-                styles.chartBar,
-                {
-                  height,
-                  backgroundColor: isToday ? colors.primaryEnd : colors.primary,
-                  opacity: isToday ? 1 : 0.78,
-                },
-              ]}
-            />
-            <Text style={styles.chartLabel} numberOfLines={1}>
-              {showLabel ? dayLabel(day.day, isToday, t) : ''}
-            </Text>
-          </View>
-        );
-      })}
+    <View>
+      <View style={styles.chart}>
+        {daily.map((day, index) => {
+          const isToday = index === daily.length - 1;
+          const height = day.requests === 0
+            ? 3
+            : Math.max(6, Math.round((day.requests / max) * 92));
+          const showLabel = index % 3 === 0 || isToday;
+          const parts = showLabel && !isToday ? dayParts(day.day) : null;
+          return (
+            <View key={day.day} style={styles.chartColumn}>
+              <Text style={[styles.chartValue, isToday && styles.chartValueToday]}>
+                {day.requests}
+              </Text>
+              <AnimatedBar
+                height={height}
+                color={isToday ? colors.primaryEnd : colors.primary}
+                opacity={isToday ? 1 : 0.78}
+                delay={index * 35}
+              />
+              <View style={styles.chartLabelBox}>
+                {isToday && showLabel && (
+                  <Text style={styles.chartToday} numberOfLines={1}>
+                    {t('dashboard.todayShort')}
+                  </Text>
+                )}
+                {parts && (
+                  <>
+                    <Text style={styles.chartDay}>{parts.day}</Text>
+                    <Text style={styles.chartMonth}>{parts.month}</Text>
+                  </>
+                )}
+              </View>
+            </View>
+          );
+        })}
+      </View>
+      {rangeFrom && rangeTo ? (
+        <View style={styles.chartRangeRow}>
+          <Text style={styles.chartRange}>{rangeFrom}</Text>
+          <Text style={styles.chartRange}>–</Text>
+          <Text style={styles.chartRange}>{rangeTo}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -229,11 +352,17 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
   },
-  headerButton: {
-    width: 48,
-    height: 48,
+  headerHit: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerButtonVisual: {
+    width: 34,
+    height: 34,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -241,13 +370,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.18)',
   },
-  languageButton: {
-    height: 48,
-    paddingHorizontal: 12,
+  languageHit: {
+    height: 44,
+    justifyContent: 'center',
+  },
+  languageVisual: {
+    height: 32,
+    paddingHorizontal: 10,
     borderRadius: radius.pill,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     backgroundColor: 'rgba(255,255,255,0.14)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.18)',
@@ -255,7 +388,7 @@ const styles = StyleSheet.create({
   languageText: {
     color: '#FFFFFF',
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: 11,
   },
   pressed: { opacity: 0.72 },
   headerTitle: {
@@ -283,43 +416,92 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: colors.accent,
   },
-  kpiCard: {
-    flexBasis: 150,
-    flexGrow: 1,
-    minWidth: 150,
+  timeCard: {
     padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.card,
-    gap: 6,
+    gap: spacing.md,
     ...cardShadow,
   },
-  iconTile: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
+  timeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  timeHeaderIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.statusSurface,
   },
-  kpiLabel: {
-    marginTop: 2,
+  timeTitle: {
     color: colors.muted,
     fontFamily: fonts.medium,
     fontSize: 12,
-    lineHeight: 18,
+  },
+  timeRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  timeBlock: { flex: 1, gap: 1 },
+  timeDivider: {
+    width: 1,
+    backgroundColor: colors.border,
+    marginHorizontal: spacing.md,
+  },
+  timeLabel: {
+    color: colors.muted,
+    fontFamily: fonts.medium,
+    fontSize: 11,
+    lineHeight: 17,
+  },
+  timeValue: {
+    alignSelf: 'flex-start',
+    color: colors.primary,
+    fontFamily: fonts.bold,
+    fontSize: 38,
+    lineHeight: 48,
+    fontVariant: ['tabular-nums'],
+  },
+  timeNote: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 10,
+    lineHeight: 16,
+  },
+  kpiCard: {
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.card,
+    ...cardShadow,
+  },
+  kpiIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kpiBody: { flex: 1, gap: 1 },
+  kpiLabel: {
+    color: colors.muted,
+    fontFamily: fonts.medium,
+    fontSize: 11,
+    lineHeight: 16,
   },
   kpiValue: {
     alignSelf: 'flex-start',
     color: colors.text,
     fontFamily: fonts.bold,
-    fontSize: 26,
-    lineHeight: 34,
+    fontSize: 22,
+    lineHeight: 28,
     fontVariant: ['tabular-nums'],
-  },
-  kpiNote: {
-    color: colors.muted,
-    fontFamily: fonts.regular,
-    fontSize: 11,
-    lineHeight: 17,
   },
   sectionCard: {
     padding: spacing.lg,
@@ -354,11 +536,36 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   empty: {
-    minHeight: 64,
+    minHeight: 104,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: spacing.sm,
     paddingVertical: spacing.sm,
+  },
+  emptyArt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  emptyCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.statusSurface,
+    borderWidth: 4,
+    borderColor: colors.background,
+  },
+  emptyDot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.pill,
+  },
+  emptyDotSmall: {
+    width: 6,
+    height: 6,
+    borderRadius: radius.pill,
   },
   emptyText: {
     color: colors.muted,
@@ -433,11 +640,45 @@ const styles = StyleSheet.create({
     borderTopStartRadius: 4,
     borderTopEndRadius: 4,
   },
-  chartLabel: {
-    height: 14,
+  chartLabelBox: {
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+  },
+  chartDay: {
+    color: colors.muted,
+    fontFamily: fonts.medium,
+    fontSize: 9,
+    lineHeight: 11,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  chartMonth: {
     color: colors.muted,
     fontFamily: fonts.regular,
-    fontSize: 9,
+    fontSize: 8,
+    lineHeight: 10,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  chartToday: {
+    color: colors.primaryEnd,
+    fontFamily: fonts.medium,
+    fontSize: 8,
+    lineHeight: 24,
+    textAlign: 'center',
+  },
+  chartRangeRow: {
+    marginTop: 4,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+  },
+  chartRange: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 11,
     textAlign: 'center',
   },
   alertRow: {

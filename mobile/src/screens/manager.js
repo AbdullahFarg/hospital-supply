@@ -5,7 +5,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  AlertRow, BarRow, DailyChart, DashboardHeader, EmptyState, ErrorBanner, KpiCard, SectionCard,
+  AlertRow, BarRow, DailyChart, DashboardHeader, EmptyState, ErrorBanner, KpiCard, Reveal,
+  SectionCard, TimeSummary,
 } from '../components/dashboard';
 import { localName, toggleLanguage } from '../i18n';
 import { api } from '../lib/api';
@@ -100,6 +101,10 @@ export default function Manager() {
   const s = data.summary;
   const maxDepartment = Math.max(1, ...data.departments.map((d) => d.requests));
   const maxShortage = Math.max(1, ...data.shortages.map((i) => i.times));
+  const firstDay = data.daily[0]?.day;
+  const lastDay = data.daily[data.daily.length - 1]?.day;
+  const rangeFrom = firstDay ? formatDate(firstDay, i18n.language) : '';
+  const rangeTo = lastDay ? formatDate(lastDay, i18n.language) : '';
 
   const kpis = [
     {
@@ -140,20 +145,6 @@ export default function Manager() {
       value: formatNumber(s.shortage_lines),
       tone: 'danger',
     },
-    {
-      key: 'approval',
-      icon: 'clock-fast',
-      label: t('dashboard.approvalTime'),
-      value: duration(s.approval_min_median),
-      note: t('dashboard.average', { value: duration(s.approval_min_avg) }),
-    },
-    {
-      key: 'fulfillment',
-      icon: 'package-variant-closed',
-      label: t('dashboard.fulfillmentTime'),
-      value: duration(s.fulfillment_min_median),
-      note: t('dashboard.average', { value: duration(s.fulfillment_min_avg) }),
-    },
   ];
 
   return (
@@ -174,119 +165,147 @@ export default function Manager() {
       >
         {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
 
+        <Reveal>
+          <TimeSummary
+            approval={{
+              median: duration(s.approval_min_median),
+              average: duration(s.approval_min_avg),
+            }}
+            fulfillment={{
+              median: duration(s.fulfillment_min_median),
+              average: duration(s.fulfillment_min_avg),
+            }}
+          />
+        </Reveal>
+
         <View style={styles.kpiGrid}>
-          {kpis.map((kpi) => (
-            <KpiCard
-              key={kpi.key}
-              icon={kpi.icon}
-              label={kpi.label}
-              value={kpi.value}
-              note={kpi.note}
-              tone={kpi.tone}
-            />
+          {kpis.map((kpi, index) => (
+            <Reveal key={kpi.key} delay={80 + index * 35} style={styles.kpiReveal}>
+              <KpiCard
+                icon={kpi.icon}
+                label={kpi.label}
+                value={kpi.value}
+                tone={kpi.tone}
+              />
+            </Reveal>
           ))}
         </View>
 
-        <SectionCard
-          icon="chart-box-outline"
-          title={t('dashboard.daily')}
-          hint={t('dashboard.dailyHint')}
-        >
-          <DailyChart daily={data.daily} />
-        </SectionCard>
+        <Reveal delay={300}>
+          <SectionCard
+            icon="chart-box-outline"
+            title={t('dashboard.daily')}
+            hint={t('dashboard.dailyHint')}
+          >
+            {data.daily.length === 0
+              ? <EmptyState icon="chart-box-outline" />
+              : <DailyChart daily={data.daily} rangeFrom={rangeFrom} rangeTo={rangeTo} />}
+          </SectionCard>
+        </Reveal>
 
-        <SectionCard
-          icon="office-building-outline"
-          title={t('dashboard.departments')}
-          hint={t('dashboard.departmentsHint')}
-        >
-          {data.departments.length === 0 && <EmptyState />}
-          {data.departments.map((department) => (
-            <BarRow
-              key={department.department_id}
-              label={localName(department)}
-              value={t('dashboard.requestsCount', { count: department.requests })}
-              ratio={department.requests / maxDepartment}
-            />
-          ))}
-        </SectionCard>
+        <Reveal delay={340}>
+          <SectionCard
+            icon="office-building-outline"
+            title={t('dashboard.departments')}
+            hint={t('dashboard.departmentsHint')}
+          >
+            {data.departments.length === 0 && <EmptyState icon="office-building-outline" />}
+            {data.departments.map((department) => (
+              <BarRow
+                key={department.department_id}
+                label={localName(department)}
+                value={t('dashboard.requestsCount', { count: department.requests })}
+                ratio={department.requests / maxDepartment}
+              />
+            ))}
+          </SectionCard>
+        </Reveal>
 
-        <SectionCard
-          icon="alert-outline"
-          title={t('dashboard.shortageItems')}
-          hint={t('dashboard.shortageHint')}
-          tone="danger"
-        >
-          {data.shortages.length === 0 && <EmptyState />}
-          {data.shortages.map((item) => (
-            <BarRow
-              key={item.item_id}
-              label={localName(item)}
-              value={t('dashboard.shortageRow', {
-                times: item.times,
-                qty: item.missing_qty,
-                unit: unitLabel(item.unit),
-              })}
-              ratio={item.times / maxShortage}
-              tone="danger"
-            />
-          ))}
-        </SectionCard>
-
-        <SectionCard
-          icon="package-variant-closed"
-          title={t('dashboard.lowStock')}
-          hint={t('dashboard.lowStockHint')}
-          tone="warning"
-        >
-          {data.low_stock.length === 0 && <EmptyState />}
-          {data.low_stock.map((item) => (
-            <AlertRow
-              key={item.item_id}
-              icon="alert-outline"
-              label={localName(item)}
-              meta={t('dashboard.stockLine', {
-                stock: item.stock_qty,
-                min: item.min_qty,
-                unit: unitLabel(item.unit),
-              })}
-              badge={t('dashboard.belowMin')}
-              tone="warning"
-              badgeIcon="alert-outline"
-            />
-          ))}
-        </SectionCard>
-
-        <SectionCard
-          icon="calendar-clock"
-          title={t('dashboard.expiring')}
-          hint={t('dashboard.expiringHint')}
-          tone="warning"
-        >
-          {data.expiring.length === 0 && <EmptyState />}
-          {data.expiring.map((item) => {
-            const expired = item.days_left < 0;
-            const badge = expired
-              ? t('dashboard.expired')
-              : item.days_left === 0
-                ? t('dashboard.today')
-                : t('dashboard.daysLeft', { count: item.days_left });
-            return (
-              <AlertRow
+        <Reveal delay={380}>
+          <SectionCard
+            icon="alert-outline"
+            title={t('dashboard.shortageItems')}
+            hint={t('dashboard.shortageHint')}
+            tone="danger"
+          >
+            {data.shortages.length === 0 && <EmptyState />}
+            {data.shortages.map((item) => (
+              <BarRow
                 key={item.item_id}
-                icon="calendar-clock"
                 label={localName(item)}
-                meta={t('dashboard.expiryLine', {
-                  date: formatDate(item.expiry_date, i18n.language),
-                  stock: item.stock_qty,
+                value={t('dashboard.shortageRow', {
+                  times: item.times,
+                  qty: item.missing_qty,
                   unit: unitLabel(item.unit),
                 })}
-                badge={badge}
-                tone={expired ? 'danger' : 'warning'}
+                ratio={item.times / maxShortage}
+                tone="danger"
               />
-            );
-          })}
-        </SectionCard>
+            ))}
+          </SectionCard>
+        </Reveal>
+
+        <Reveal delay={420}>
+          <SectionCard
+            icon="package-variant-closed"
+            title={t('dashboard.lowStock')}
+            hint={t('dashboard.lowStockHint')}
+            tone="warning"
+          >
+            {data.low_stock.length === 0 && <EmptyState />}
+            {data.low_stock.map((item) => {
+              const outOfStock = item.stock_qty === 0;
+              return (
+                <AlertRow
+                  key={item.item_id}
+                  icon="alert-outline"
+                  label={localName(item)}
+                  meta={t('dashboard.stockLine', {
+                    stock: item.stock_qty,
+                    min: item.min_qty,
+                    unit: unitLabel(item.unit),
+                  })}
+                  badge={outOfStock ? t('dashboard.outOfStock') : t('dashboard.belowMin')}
+                  tone={outOfStock ? 'danger' : 'warning'}
+                  badgeIcon={outOfStock ? 'alert-circle-outline' : 'alert-outline'}
+                />
+              );
+            })}
+          </SectionCard>
+        </Reveal>
+
+        <Reveal delay={460}>
+          <SectionCard
+            icon="calendar-clock"
+            title={t('dashboard.expiring')}
+            hint={t('dashboard.expiringHint')}
+            tone="warning"
+          >
+            {data.expiring.length === 0 && <EmptyState icon="calendar-check-outline" />}
+            {data.expiring.map((item) => {
+              const expired = item.days_left < 0;
+              const badge = expired
+                ? t('dashboard.expired')
+                : item.days_left === 0
+                  ? t('dashboard.today')
+                  : t('dashboard.daysLeft', { count: item.days_left });
+              return (
+                <AlertRow
+                  key={item.item_id}
+                  icon="calendar-clock"
+                  label={localName(item)}
+                  meta={t('dashboard.expiryLine', {
+                    date: formatDate(item.expiry_date, i18n.language),
+                    stock: item.stock_qty,
+                    unit: unitLabel(item.unit),
+                  })}
+                  badge={badge}
+                  tone={expired ? 'danger' : 'warning'}
+                />
+              );
+            })}
+          </SectionCard>
+        </Reveal>
       </ScrollView>
     </View>
   );
@@ -307,6 +326,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
+  },
+  kpiReveal: {
+    flexBasis: 150,
+    flexGrow: 1,
+    minWidth: 150,
   },
   retry: {
     minHeight: 46,
