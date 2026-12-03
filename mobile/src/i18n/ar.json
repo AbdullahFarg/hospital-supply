@@ -58,6 +58,12 @@
     "expired": "منتهي الصلاحية",
     "receive": "استلام",
     "qty": "الكمية",
+    "available": "المتاح",
+    "issueQty": "المصروف",
+    "requested": "المطلوب",
+    "shortageHint": "أقل من المطلوب — سيُسجل نقص {{count}}",
+    "fulfilAll": "تنفيذ كامل",
+    "fulfilPartial": "تنفيذ جزئي",
     "expiryInput": "تاريخ الصلاحية (YYYY-MM-DD) اختياري"
   },
   "dashboard": {

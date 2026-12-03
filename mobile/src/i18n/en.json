@@ -58,6 +58,12 @@
     "expired": "Expired",
     "receive": "Receive",
     "qty": "Quantity",
+    "available": "Available",
+    "issueQty": "Issue",
+    "requested": "Requested",
+    "shortageHint": "Less than requested — shortage {{count}}",
+    "fulfilAll": "Fulfil all",
+    "fulfilPartial": "Partial fulfil",
     "expiryInput": "Expiry date (YYYY-MM-DD), optional"
   },
   "dashboard": {

@@ -1,13 +1,18 @@
+import { MaterialDesignIcons as Icon } from '@react-native-vector-icons/material-design-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
+import {
+  ActivityIndicator, StyleSheet, Text, View,
+} from 'react-native';
+import { EmptyState } from '../components/feedback';
 import { RequestCard } from '../components/request-card';
 import {
-  Alert, Button, Card, ErrorText, Input, Muted, Row, Screen, Title,
+  Button, Card, ErrorText, Input, Row, Screen,
 } from '../components/ui';
 import { localName } from '../i18n';
 import { api } from '../lib/api';
 import { useLoad } from '../lib/use-load';
+import { colors, fonts, radius, spacing } from '../ui/theme';
 
 const load = async () => {
   const [{ requests }, { items }] = await Promise.all([
@@ -25,18 +30,19 @@ const toInt = (text) => {
 
 function Fulfil({ request, items, onDone }) {
   const { t } = useTranslation();
-  const stock = new Map(items.map((i) => [i.id, i]));
+  const stock = new Map(items.map((item) => [item.id, item]));
   const [typed, setTyped] = useState({});
   const [busy, setBusy] = useState(false);
 
-  // default: everything requested, limited to what is on the shelf
-  const value = (line) =>
-    typed[line.item_id] ??
-    String(Math.min(line.qty_requested, stock.get(line.item_id)?.stock_qty ?? 0));
+  const value = (line) => typed[line.item_id]
+    ?? String(Math.min(line.qty_requested, stock.get(line.item_id)?.stock_qty ?? 0));
+  const issued = (line) => toInt(value(line));
   const valid = request.items.every((line) => {
-    const n = toInt(value(line));
-    return n >= 0 && n <= line.qty_requested;
+    const count = issued(line);
+    return count >= 0 && count <= line.qty_requested;
   });
+  const hasAny = request.items.some((line) => issued(line) > 0);
+  const anyShort = request.items.some((line) => issued(line) < line.qty_requested);
 
   const send = async () => {
     setBusy(true);
@@ -44,7 +50,10 @@ function Fulfil({ request, items, onDone }) {
       await api(`/requests/${request.id}/fulfill`, {
         method: 'POST',
         body: {
-          items: request.items.map((l) => ({ item_id: l.item_id, qty_fulfilled: toInt(value(l)) })),
+          items: request.items.map((line) => ({
+            item_id: line.item_id,
+            qty_fulfilled: issued(line),
+          })),
         },
       });
       onDone(null);
@@ -56,29 +65,59 @@ function Fulfil({ request, items, onDone }) {
   };
 
   return (
-    <>
-      {request.items.map((line) => {
-        const item = stock.get(line.item_id);
-        return (
-          <Row key={line.item_id}>
-            <Text>{localName(line)}</Text>
-            <Input
-              inputMode="numeric"
-              value={value(line)}
-              onChangeText={(text) => setTyped({ ...typed, [line.item_id]: text })}
-              style={{ width: 80 }}
-              accessibilityLabel={localName(line)}
-            />
-            <Muted>
-              {t('request.given', { count: line.qty_requested })} ·{' '}
-              {t('store.inStock', { count: item?.stock_qty ?? 0 })}
-            </Muted>
-            {item?.expired && <Alert>{t('store.expired')}</Alert>}
-          </Row>
-        );
-      })}
-      <Button title={t('request.fulfill')} disabled={busy || !valid} onPress={send} />
-    </>
+    <View style={styles.fulfilBlock}>
+      <View style={styles.fulfilList}>
+        {request.items.map((line) => {
+          const unit = t(`unit.${line.unit}`);
+          const available = stock.get(line.item_id)?.stock_qty ?? 0;
+          const count = issued(line);
+          const short = Number.isFinite(count) && count < line.qty_requested;
+          return (
+            <View key={line.item_id} style={styles.fulfilLine}>
+              <View style={styles.lineTop}>
+                <Text style={styles.lineName} numberOfLines={2}>{localName(line)}</Text>
+                <Text style={styles.lineMeta}>
+                  {t('store.requested')} {line.qty_requested} {unit}
+                </Text>
+              </View>
+
+              <View style={styles.lineControls}>
+                <View style={styles.available}>
+                  <Text style={styles.smallLabel}>{t('store.available')}</Text>
+                  <Text style={styles.availableValue}>{available} {unit}</Text>
+                </View>
+                <View style={styles.issueField}>
+                  <Text style={styles.smallLabel}>{t('store.issueQty')}</Text>
+                  <Input
+                    accessibilityLabel={t('store.issueQty')}
+                    inputMode="numeric"
+                    value={value(line)}
+                    onChangeText={(text) => setTyped({ ...typed, [line.item_id]: text })}
+                    style={styles.issueInput}
+                  />
+                </View>
+              </View>
+
+              {short ? (
+                <Text style={styles.shortHint}>
+                  {t('store.shortageHint', {
+                    count: line.qty_requested - (Number.isFinite(count) ? count : 0),
+                  })}
+                </Text>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+
+      <Button
+        icon="package-variant-closed"
+        title={anyShort ? t('store.fulfilPartial') : t('store.fulfilAll')}
+        disabled={busy || !valid || !hasAny}
+        loading={busy}
+        onPress={send}
+      />
+    </View>
   );
 }
 
@@ -88,6 +127,7 @@ function StockItem({ item, onDone }) {
   const [qty, setQty] = useState('');
   const [expiry, setExpiry] = useState('');
   const [busy, setBusy] = useState(false);
+  const unit = t(`unit.${item.unit}`);
 
   const receive = async () => {
     setBusy(true);
@@ -109,24 +149,71 @@ function StockItem({ item, onDone }) {
 
   return (
     <Card>
-      <Title>{localName(item)}</Title>
-      <Muted>
-        {t('store.inStock', { count: item.stock_qty })} {t(`unit.${item.unit}`)} ·{' '}
-        {t('store.min', { count: item.min_qty })}
-      </Muted>
-      {item.expiry_date && <Muted>{t('store.expiry', { date: item.expiry_date })}</Muted>}
-      {item.expired && <Alert>{t('store.expired')}</Alert>}
+      <View style={styles.stockTop}>
+        <View style={styles.stockIcon}>
+          <Icon name="package-variant" size={20} color={colors.primary} />
+        </View>
+        <View style={styles.stockText}>
+          <Text style={styles.stockName}>{localName(item)}</Text>
+          <Text style={styles.stockMeta}>
+            {t('store.inStock', { count: item.stock_qty })} {unit} ·{' '}
+            {t('store.min', { count: item.min_qty })}
+          </Text>
+        </View>
+        {item.expired ? (
+          <View style={styles.expiredBadge}>
+            <Icon name="alert-circle-outline" size={13} color={colors.danger} />
+            <Text style={styles.expiredText}>{t('store.expired')}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      {item.expiry_date ? (
+        <Text style={styles.expiry}>{t('store.expiry', { date: item.expiry_date })}</Text>
+      ) : null}
+
       {open ? (
-        <>
-          <Input inputMode="numeric" placeholder={t('store.qty')} value={qty} onChangeText={setQty} />
-          <Input placeholder={t('store.expiryInput')} value={expiry} onChangeText={setExpiry} />
+        <View style={styles.receiveForm}>
+          <View style={styles.field}>
+            <Text style={styles.fieldLabel}>{t('store.qty')}</Text>
+            <Input
+              accessibilityLabel={t('store.qty')}
+              inputMode="numeric"
+              value={qty}
+              onChangeText={setQty}
+            />
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.fieldLabel}>{t('store.expiryInput')}</Text>
+            <Input
+              accessibilityLabel={t('store.expiryInput')}
+              value={expiry}
+              onChangeText={setExpiry}
+            />
+          </View>
           <Row>
-            <Button title={t('store.receive')} disabled={busy || !(toInt(qty) > 0)} onPress={receive} />
-            <Button kind="outline" title={t('back')} onPress={() => setOpen(false)} />
+            <Button
+              icon="tray-arrow-down"
+              title={t('store.receive')}
+              disabled={busy || !(toInt(qty) > 0)}
+              loading={busy}
+              onPress={receive}
+            />
+            <Button
+              kind="outline"
+              title={t('back')}
+              disabled={busy}
+              onPress={() => setOpen(false)}
+            />
           </Row>
-        </>
+        </View>
       ) : (
-        <Button kind="outline" title={t('store.receive')} onPress={() => setOpen(true)} />
+        <Button
+          kind="outline"
+          icon="tray-arrow-down"
+          title={t('store.receive')}
+          onPress={() => setOpen(true)}
+        />
       )}
     </Card>
   );
@@ -146,25 +233,155 @@ export default function Storekeeper() {
   return (
     <Screen title={t('role.storekeeper')} loading={loading} onRefresh={reload}>
       <Row>
-        {['queue', 'stock'].map((name) => (
-          <Button
-            key={name}
-            kind={tab === name ? 'primary' : 'outline'}
-            title={t(`store.${name}`)}
-            onPress={() => setTab(name)}
-          />
-        ))}
+        <Button
+          kind={tab === 'queue' ? 'primary' : 'outline'}
+          icon="clipboard-check-outline"
+          title={t('store.queue')}
+          onPress={() => setTab('queue')}
+        />
+        <Button
+          kind={tab === 'stock' ? 'primary' : 'outline'}
+          icon="package-variant"
+          title={t('store.stock')}
+          onPress={() => setTab('stock')}
+        />
       </Row>
+
       <ErrorText code={actionError ?? error} />
-      {tab === 'queue' && data?.requests.length === 0 && <Muted>{t('empty')}</Muted>}
-      {tab === 'queue' &&
-        data?.requests.map((request) => (
-          <RequestCard key={request.id} request={request} showLines={false}>
-            <Fulfil request={request} items={data.items} onDone={done} />
-          </RequestCard>
-        ))}
-      {tab === 'stock' &&
-        data?.items.map((item) => <StockItem key={item.id} item={item} onDone={done} />)}
+
+      {!data && loading ? (
+        <View style={styles.loading}>
+          <ActivityIndicator color={colors.primary} size="large" />
+        </View>
+      ) : null}
+
+      {tab === 'queue' && data?.requests.length === 0 && (
+        <EmptyState icon="check-circle-outline" />
+      )}
+      {tab === 'queue' && data?.requests.map((request) => (
+        <RequestCard key={request.id} request={request} showLines={false}>
+          <Fulfil request={request} items={data.items} onDone={done} />
+        </RequestCard>
+      ))}
+
+      {tab === 'stock' && data?.items.length === 0 && (
+        <EmptyState icon="package-variant-closed" />
+      )}
+      {tab === 'stock' && data?.items.map((item) => (
+        <StockItem key={item.id} item={item} onDone={done} />
+      ))}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: { paddingVertical: spacing.xl, alignItems: 'center' },
+  fulfilBlock: { gap: spacing.md },
+  fulfilList: { gap: spacing.md },
+  fulfilLine: {
+    gap: 8,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
+  },
+  lineTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  lineName: {
+    flex: 1,
+    color: colors.text,
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  lineMeta: {
+    color: colors.muted,
+    fontFamily: fonts.medium,
+    fontSize: 11,
+    lineHeight: 21,
+  },
+  lineControls: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  available: { gap: 2 },
+  smallLabel: {
+    color: colors.muted,
+    fontFamily: fonts.medium,
+    fontSize: 10,
+    lineHeight: 15,
+  },
+  availableValue: {
+    color: colors.text,
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  issueField: { gap: 2, width: 96 },
+  issueInput: { minHeight: 44, paddingHorizontal: 10 },
+  shortHint: {
+    color: colors.warning,
+    fontFamily: fonts.medium,
+    fontSize: 11,
+    lineHeight: 17,
+  },
+  stockTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  stockIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.statusSurface,
+  },
+  stockText: { flex: 1, gap: 2 },
+  stockName: {
+    color: colors.text,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  stockMeta: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  expiredBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.dangerSurface,
+  },
+  expiredText: {
+    color: colors.danger,
+    fontFamily: fonts.medium,
+    fontSize: 10,
+  },
+  expiry: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    lineHeight: 17,
+  },
+  receiveForm: { gap: spacing.md },
+  field: { gap: 6 },
+  fieldLabel: {
+    color: colors.text,
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+});
