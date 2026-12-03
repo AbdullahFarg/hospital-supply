@@ -32,7 +32,11 @@
   "request": {
     "new": "طلب جديد",
     "title": "طلب رقم {{id}}",
-    "urgent": "مستعجل",
+    "urgent": "عاجل",
+    "quantity": "الكمية",
+    "selected": "مختار",
+    "addItem": "إضافة {{name}}",
+    "removeItem": "تقليل {{name}}",
     "send": "إرسال الطلب ({{count}})",
     "cancel": "إلغاء الطلب",
     "approve": "موافقة",
