@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RequestCard } from '../components/request-card';
 import { EmptyState } from '../components/feedback';
-import { Button, ErrorText, Screen } from '../components/ui';
+import {
+  Alert, Button, ErrorText, Row, Screen,
+} from '../components/ui';
 import { api } from '../lib/api';
 import { useLoad } from '../lib/use-load';
 
@@ -14,6 +16,7 @@ export default function Requester() {
   const { data, error, loading, reload } = useLoad(load);
   const [actionError, setActionError] = useState(null);
   const [cancelling, setCancelling] = useState(null);
+  const [confirming, setConfirming] = useState(null);
 
   const cancel = async (id) => {
     setCancelling(id);
@@ -24,6 +27,7 @@ export default function Requester() {
       setActionError(err.code);
     } finally {
       setCancelling(null);
+      setConfirming(null);
       reload();
     }
   };
@@ -47,15 +51,35 @@ export default function Requester() {
 
       {data?.requests.map((request) => (
         <RequestCard key={request.id} request={request}>
-          {request.status === 'pending_approval' ? (
+          {request.status === 'pending_approval' && confirming !== request.id ? (
             <Button
               kind="outline"
               icon="cancel"
               title={t('request.cancel')}
-              loading={cancelling === request.id}
               disabled={Boolean(cancelling)}
-              onPress={() => cancel(request.id)}
+              onPress={() => setConfirming(request.id)}
             />
+          ) : null}
+          {request.status === 'pending_approval' && confirming === request.id ? (
+            <>
+              <Alert>{t('request.cancelQuestion')}</Alert>
+              <Row>
+                <Button
+                  kind="danger"
+                  icon="cancel"
+                  title={t('request.confirmCancel')}
+                  loading={cancelling === request.id}
+                  disabled={Boolean(cancelling)}
+                  onPress={() => cancel(request.id)}
+                />
+                <Button
+                  kind="outline"
+                  title={t('request.keep')}
+                  disabled={Boolean(cancelling)}
+                  onPress={() => setConfirming(null)}
+                />
+              </Row>
+            </>
           ) : null}
         </RequestCard>
       ))}
