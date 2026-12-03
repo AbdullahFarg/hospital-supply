@@ -62,6 +62,7 @@ export default function Manager() {
       title={t('role.manager')}
       subtitle={t('dashboard.period', { count: period })}
       subtitleIcon="calendar-clock"
+      compact
       refreshing={loading}
       onRefresh={reload}
       onLanguage={toggleLanguage}

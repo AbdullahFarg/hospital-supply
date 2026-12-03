@@ -13,7 +13,7 @@ import { cardShadow, colors, fonts, radius, spacing } from '../ui/theme';
 export function AppHeader({
   eyebrow, title, subtitle, subtitleIcon = 'calendar-clock',
   onRefresh, refreshing, onLanguage, onLogout,
-  showLogout = true, children, style,
+  showLogout = true, compact = false, children, style,
 }) {
   const { t } = useTranslation();
   const { signOut } = useSession();
@@ -28,7 +28,11 @@ export function AppHeader({
       end={{ x: 1, y: 1 }}
       style={[
         styles.header,
-        { paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xl },
+        compact && styles.headerCompact,
+        {
+          paddingTop: insets.top + (compact ? spacing.sm : spacing.lg),
+          paddingBottom: compact ? spacing.md : spacing.xl,
+        },
         style,
       ]}
     >
@@ -75,18 +79,29 @@ export function AppHeader({
         </View>
       </View>
 
-      <Text style={styles.headerTitle} numberOfLines={2}>{title}</Text>
+      <Text
+        style={[styles.headerTitle, compact && styles.headerTitleCompact]}
+        numberOfLines={2}
+      >
+        {title}
+      </Text>
 
       {subtitle ? (
-        <View style={styles.headerMeta}>
-          <Icon name={subtitleIcon} size={16} color="rgba(255,255,255,0.88)" />
-          <Text style={styles.headerMetaText}>{subtitle}</Text>
+        <View style={[styles.headerMeta, compact && styles.headerMetaCompact]}>
+          <Icon name={subtitleIcon} size={compact ? 14 : 16} color="rgba(255,255,255,0.88)" />
+          <Text style={[styles.headerMetaText, compact && styles.headerMetaTextCompact]}>
+            {subtitle}
+          </Text>
         </View>
       ) : null}
 
-      <View style={styles.goldRule} />
+      <View style={[styles.goldRule, compact && styles.goldRuleCompact]} />
 
-      {children ? <View style={styles.headerExtra}>{children}</View> : null}
+      {children ? (
+        <View style={[styles.headerExtra, compact && styles.headerExtraCompact]}>
+          {children}
+        </View>
+      ) : null}
     </LinearGradient>
   );
 }
@@ -107,6 +122,7 @@ export function AppScreen({
         title={title}
         subtitle={subtitle}
         subtitleIcon={subtitleIcon}
+        compact
         refreshing={loading}
         onRefresh={onRefresh}
         showLogout={showLogout}
@@ -156,6 +172,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderBottomStartRadius: 26,
     borderBottomEndRadius: 26,
+  },
+  headerCompact: {
+    borderBottomStartRadius: 20,
+    borderBottomEndRadius: 20,
   },
   headerTop: {
     flexDirection: 'row',
@@ -218,16 +238,27 @@ const styles = StyleSheet.create({
     fontSize: 30,
     lineHeight: 40,
   },
+  headerTitleCompact: {
+    marginTop: spacing.xs,
+    fontSize: 20,
+    lineHeight: 26,
+  },
   headerMeta: {
     marginTop: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
+  headerMetaCompact: {
+    marginTop: 2,
+  },
   headerMetaText: {
     color: 'rgba(255,255,255,0.88)',
     fontFamily: fonts.regular,
     fontSize: 13,
+  },
+  headerMetaTextCompact: {
+    fontSize: 12,
   },
   goldRule: {
     marginTop: spacing.lg,
@@ -236,8 +267,16 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: colors.accent,
   },
+  goldRuleCompact: {
+    marginTop: spacing.xs + 2,
+    width: 28,
+    height: 2,
+  },
   headerExtra: {
     marginTop: spacing.lg,
+  },
+  headerExtraCompact: {
+    marginTop: spacing.sm,
   },
   card: {
     backgroundColor: colors.card,
