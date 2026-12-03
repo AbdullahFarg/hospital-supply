@@ -44,7 +44,11 @@ export function Button({
 export function Input({
   style, onFocus, onBlur, ...props
 }) {
+  const { i18n } = useTranslation();
   const [focused, setFocused] = useState(false);
+  // Text inputs don't honour start/end consistently across platforms, so align
+  // the value and placeholder to the active writing direction explicitly.
+  const textAlign = i18n.dir() === 'rtl' ? 'right' : 'left';
   return (
     <TextInput
       placeholderTextColor={colors.muted}
@@ -57,7 +61,7 @@ export function Input({
         setFocused(false);
         onBlur?.(event);
       }}
-      style={[styles.input, focused && styles.inputFocus, style]}
+      style={[styles.input, focused && styles.inputFocus, { textAlign }, style]}
     />
   );
 }

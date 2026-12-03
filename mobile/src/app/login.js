@@ -65,8 +65,9 @@ export default function Login() {
             eyebrow={t('login.portal')}
             title={t('app')}
             subtitle={t('login.subtitle')}
-            subtitleIcon="shield-check-outline"
+            subtitleIcon="package-variant-closed"
             showLogout={false}
+            style={styles.header}
           >
             <SupplyIllustration />
           </AppHeader>
@@ -123,6 +124,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   scroll: { flexGrow: 1 },
+  header: { paddingBottom: spacing.xl * 2 },
   formWrap: {
     width: '100%',
     maxWidth: 440,
