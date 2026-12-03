@@ -5,9 +5,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  AlertRow, BarRow, DailyChart, DashboardHeader, EmptyState, ErrorBanner, KpiCard, Reveal,
-  SectionCard, TimeSummary,
+  AlertRow, BarRow, DailyChart, EmptyState, ErrorBanner, KpiCard, Reveal, SectionCard, TimeSummary,
 } from '../components/dashboard';
+import { AppHeader } from '../components/shell';
 import { localName, toggleLanguage } from '../i18n';
 import { api } from '../lib/api';
 import { useSession } from '../lib/session';
@@ -58,8 +58,10 @@ export default function Manager() {
     : null;
 
   const header = (
-    <DashboardHeader
-      period={period}
+    <AppHeader
+      title={t('role.manager')}
+      subtitle={t('dashboard.period', { count: period })}
+      subtitleIcon="calendar-clock"
       refreshing={loading}
       onRefresh={reload}
       onLanguage={toggleLanguage}

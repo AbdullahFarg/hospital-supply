@@ -1,40 +1,68 @@
+import { MaterialDesignIcons as Icon } from '@react-native-vector-icons/material-design-icons';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { toggleLanguage } from '../i18n';
-import { useSession } from '../lib/session';
+import { colors, fonts, radius, spacing } from '../ui/theme';
+import { AppScreen, SurfaceCard } from './shell';
 
-export const colors = {
-  primary: '#0f6e8c', danger: '#b3261e', muted: '#667085',
-  bg: '#f4f6f8', card: '#ffffff', border: '#d6dbe1',
-};
+export { colors };
 
-export function Button({ title, onPress, kind = 'primary', disabled }) {
+export function Button({
+  title, onPress, kind = 'primary', disabled, loading,
+}) {
   const outline = kind === 'outline';
+  const danger = kind === 'danger';
+  const inactive = disabled || loading;
+
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={disabled}
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      disabled={inactive}
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         styles.button,
-        { backgroundColor: outline ? 'transparent' : kind === 'danger' ? colors.danger : colors.primary },
         outline && styles.outline,
-        disabled && { opacity: 0.4 },
+        danger && styles.danger,
+        !outline && !danger && styles.primary,
+        pressed && styles.pressed,
+        inactive && styles.inactive,
       ]}
     >
-      <Text style={[styles.buttonText, outline && { color: colors.primary }]}>{title}</Text>
+      {loading ? (
+        <ActivityIndicator color={outline ? colors.primary : '#FFFFFF'} size="small" />
+      ) : (
+        <Text style={[styles.buttonText, outline && styles.outlineText]}>{title}</Text>
+      )}
     </Pressable>
   );
 }
 
-export const Input = (props) => (
-  <TextInput placeholderTextColor={colors.muted} {...props} style={[styles.input, props.style]} />
-);
+export function Input({
+  style, onFocus, onBlur, ...props
+}) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <TextInput
+      placeholderTextColor={colors.muted}
+      {...props}
+      onFocus={(event) => {
+        setFocused(true);
+        onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setFocused(false);
+        onBlur?.(event);
+      }}
+      style={[styles.input, focused && styles.inputFocus, style]}
+    />
+  );
+}
 
-export const Card = ({ children }) => <View style={styles.card}>{children}</View>;
+export const Card = ({ children, style }) => <SurfaceCard style={style}>{children}</SurfaceCard>;
 export const Row = ({ children }) => <View style={styles.row}>{children}</View>;
 export const Title = ({ children }) => <Text style={styles.title}>{children}</Text>;
 export const Muted = ({ children }) => <Text style={styles.muted}>{children}</Text>;
@@ -43,58 +71,107 @@ export const Alert = ({ children }) => <Text style={styles.alert}>{children}</Te
 export function ErrorText({ code }) {
   const { t } = useTranslation();
   if (!code) return null;
-  return <Alert>{t(`error.${code}`, { defaultValue: t('error.internal_error') })}</Alert>;
+  return (
+    <View style={styles.errorBanner} accessibilityRole="alert">
+      <Icon name="alert-circle-outline" size={18} color={colors.danger} />
+      <Text style={styles.errorText}>
+        {t(`error.${code}`, { defaultValue: t('error.internal_error') })}
+      </Text>
+    </View>
+  );
 }
 
-export function Screen({ title, children, loading, onRefresh, footer }) {
-  const { t } = useTranslation();
-  const { user, signOut } = useSession();
+export function Screen({
+  title, subtitle, children, loading, onRefresh, footer,
+}) {
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.heading}>{title}</Text>
-        <Row>
-          <Button kind="outline" title={t('otherLanguage')} onPress={toggleLanguage} />
-          {user && <Button kind="outline" title={t('logout')} onPress={signOut} />}
-        </Row>
-      </View>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          onRefresh && <RefreshControl refreshing={Boolean(loading)} onRefresh={onRefresh} />
-        }
-      >
-        {onRefresh && <Button kind="outline" title={t('refresh')} onPress={onRefresh} />}
-        {children}
-      </ScrollView>
-      {footer && <View style={styles.footer}>{footer}</View>}
-    </SafeAreaView>
+    <AppScreen
+      title={title}
+      subtitle={subtitle}
+      loading={loading}
+      onRefresh={onRefresh}
+      footer={footer}
+    >
+      {children}
+    </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: { padding: 12, gap: 8, backgroundColor: colors.card },
-  heading: { fontSize: 22, fontWeight: '700' },
-  content: { padding: 12, gap: 12, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  footer: { padding: 12, backgroundColor: colors.card },
-  card: {
-    backgroundColor: colors.card, borderRadius: 12, padding: 12, gap: 8,
-    borderWidth: 1, borderColor: colors.border,
-  },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  title: { fontSize: 16, fontWeight: '600' },
-  muted: { color: colors.muted },
-  alert: { color: colors.danger, fontWeight: '600' },
   button: {
-    minHeight: 44, minWidth: 44, paddingHorizontal: 16, borderRadius: 10,
-    alignItems: 'center', justifyContent: 'center',
+    minHeight: 48,
+    minWidth: 44,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
-  outline: { borderWidth: 1, borderColor: colors.primary },
-  buttonText: { color: '#fff', fontWeight: '600' },
+  primary: { backgroundColor: colors.primary },
+  danger: { backgroundColor: colors.danger },
+  outline: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  pressed: { opacity: 0.8 },
+  inactive: { opacity: 0.45 },
+  buttonText: {
+    color: '#FFFFFF',
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+  },
+  outlineText: { color: colors.primary },
   input: {
-    minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: 10,
-    paddingHorizontal: 12, backgroundColor: colors.card,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    backgroundColor: colors.card,
+    color: colors.text,
+    fontFamily: fonts.regular,
+    fontSize: 14,
+  },
+  inputFocus: { borderColor: colors.primary },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  title: {
+    color: colors.text,
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  muted: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  alert: {
+    color: colors.danger,
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.dangerSurface,
+  },
+  errorText: {
+    flex: 1,
+    color: colors.danger,
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    lineHeight: 18,
   },
 });

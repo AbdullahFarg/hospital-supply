@@ -1,83 +1,17 @@
 import { MaterialDesignIcons as Icon } from '@react-native-vector-icons/material-design-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, View,
+  Animated, Easing, Platform, StyleSheet, Text, View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { cardShadow, colors, fonts, radius, spacing, tones } from '../ui/theme';
-
-export function DashboardHeader({
-  period, refreshing, onRefresh, onLanguage, onLogout,
-}) {
-  const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-
-  return (
-    <LinearGradient
-      colors={[colors.primary, colors.primaryEnd]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[styles.header, { paddingTop: insets.top + spacing.lg }]}
-    >
-      <View style={styles.headerTop}>
-        <Text style={styles.eyebrow} numberOfLines={1}>{t('app')}</Text>
-        <View style={styles.headerActions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('refresh')}
-            onPress={onRefresh}
-            style={({ pressed }) => [styles.headerHit, pressed && styles.pressed]}
-          >
-            <View style={styles.headerButtonVisual}>
-              {refreshing
-                ? <ActivityIndicator color="#FFFFFF" size="small" />
-                : <Icon name="refresh" size={17} color="#FFFFFF" />}
-            </View>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('otherLanguage')}
-            onPress={onLanguage}
-            style={({ pressed }) => [styles.languageHit, pressed && styles.pressed]}
-          >
-            <View style={styles.languageVisual}>
-              <Icon name="translate" size={15} color="#FFFFFF" />
-              <Text style={styles.languageText} numberOfLines={1}>{t('otherLanguage')}</Text>
-            </View>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('logout')}
-            onPress={onLogout}
-            style={({ pressed }) => [styles.headerHit, pressed && styles.pressed]}
-          >
-            <View style={styles.headerButtonVisual}>
-              <Icon name="logout" size={17} color="#FFFFFF" />
-            </View>
-          </Pressable>
-        </View>
-      </View>
-
-      <Text style={styles.headerTitle}>{t('role.manager')}</Text>
-
-      <View style={styles.headerMeta}>
-        <Icon name="calendar-clock" size={16} color="rgba(255,255,255,0.88)" />
-        <Text style={styles.headerMetaText}>
-          {t('dashboard.period', { count: period })}
-        </Text>
-      </View>
-
-      <View style={styles.goldRule} />
-    </LinearGradient>
-  );
-}
+import { colors, fonts, radius, spacing, tones } from '../ui/theme';
+import { EmptyArt } from './illustrations';
+import { SurfaceCard } from './shell';
 
 export function TimeSummary({ approval, fulfillment }) {
   const { t } = useTranslation();
   return (
-    <View style={styles.timeCard}>
+    <SurfaceCard style={styles.timeCard}>
       <View style={styles.timeHeader}>
         <View style={styles.timeHeaderIcon}>
           <Icon name="clock-fast" size={17} color={colors.primary} />
@@ -105,7 +39,7 @@ export function TimeSummary({ approval, fulfillment }) {
           </Text>
         </View>
       </View>
-    </View>
+    </SurfaceCard>
   );
 }
 
@@ -145,7 +79,7 @@ export function Reveal({ children, delay = 0, style }) {
 export function KpiCard({ icon, label, value, tone = 'primary' }) {
   const palette = tones[tone];
   return (
-    <View style={styles.kpiCard}>
+    <SurfaceCard style={styles.kpiCard}>
       <View style={[styles.kpiIcon, { backgroundColor: palette.surface }]}>
         <Icon name={icon} size={17} color={palette.color} />
       </View>
@@ -155,7 +89,7 @@ export function KpiCard({ icon, label, value, tone = 'primary' }) {
           {value}
         </Text>
       </View>
-    </View>
+    </SurfaceCard>
   );
 }
 
@@ -164,7 +98,7 @@ export function SectionCard({
 }) {
   const palette = tones[tone];
   return (
-    <View style={styles.sectionCard}>
+    <SurfaceCard style={styles.sectionCard}>
       <View style={styles.sectionHeader}>
         <View style={[styles.sectionIcon, { backgroundColor: palette.surface }]}>
           <Icon name={icon} size={20} color={palette.color} />
@@ -175,7 +109,7 @@ export function SectionCard({
         </View>
       </View>
       {children}
-    </View>
+    </SurfaceCard>
   );
 }
 
@@ -183,13 +117,7 @@ export function EmptyState({ icon = 'check-circle-outline' }) {
   const { t } = useTranslation();
   return (
     <View style={styles.empty}>
-      <View style={styles.emptyArt}>
-        <View style={[styles.emptyDot, { backgroundColor: colors.accent }]} />
-        <View style={styles.emptyCircle}>
-          <Icon name={icon} size={24} color={colors.primary} />
-        </View>
-        <View style={[styles.emptyDotSmall, { backgroundColor: colors.success }]} />
-      </View>
+      <EmptyArt icon={icon} />
       <Text style={styles.emptyText}>{t('empty')}</Text>
     </View>
   );
@@ -222,13 +150,9 @@ export function BarRow({
   );
 }
 
-function dayParts(day) {
+function dayNumber(day) {
   const date = new Date(`${day}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return null;
-  return {
-    day: String(date.getDate()),
-    month: String(date.getMonth() + 1),
-  };
+  return Number.isNaN(date.getTime()) ? day.slice(5) : String(date.getDate());
 }
 
 function AnimatedBar({
@@ -266,7 +190,6 @@ export function DailyChart({ daily, rangeFrom, rangeTo }) {
             ? 3
             : Math.max(6, Math.round((day.requests / max) * 92));
           const showLabel = index % 3 === 0 || isToday;
-          const parts = showLabel && !isToday ? dayParts(day.day) : null;
           return (
             <View key={day.day} style={styles.chartColumn}>
               <Text style={[styles.chartValue, isToday && styles.chartValueToday]}>
@@ -279,16 +202,10 @@ export function DailyChart({ daily, rangeFrom, rangeTo }) {
                 delay={index * 35}
               />
               <View style={styles.chartLabelBox}>
-                {isToday && showLabel && (
-                  <Text style={styles.chartToday} numberOfLines={1}>
-                    {t('dashboard.todayShort')}
+                {showLabel && (
+                  <Text style={isToday ? styles.chartToday : styles.chartDay} numberOfLines={1}>
+                    {isToday ? t('dashboard.todayShort') : dayNumber(day.day)}
                   </Text>
-                )}
-                {parts && (
-                  <>
-                    <Text style={styles.chartDay}>{parts.day}</Text>
-                    <Text style={styles.chartMonth}>{parts.month}</Text>
-                  </>
                 )}
               </View>
             </View>
@@ -331,97 +248,8 @@ export function AlertRow({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
-    borderBottomStartRadius: 26,
-    borderBottomEndRadius: 26,
-  },
-  headerTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  eyebrow: {
-    flexShrink: 1,
-    color: 'rgba(255,255,255,0.88)',
-    fontFamily: fonts.medium,
-    fontSize: 12,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  headerHit: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerButtonVisual: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-  },
-  languageHit: {
-    height: 44,
-    justifyContent: 'center',
-  },
-  languageVisual: {
-    height: 32,
-    paddingHorizontal: 10,
-    borderRadius: radius.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-  },
-  languageText: {
-    color: '#FFFFFF',
-    fontFamily: fonts.medium,
-    fontSize: 11,
-  },
-  pressed: { opacity: 0.72 },
-  headerTitle: {
-    marginTop: spacing.lg,
-    color: '#FFFFFF',
-    fontFamily: fonts.bold,
-    fontSize: 30,
-    lineHeight: 40,
-  },
-  headerMeta: {
-    marginTop: spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  headerMetaText: {
-    color: 'rgba(255,255,255,0.88)',
-    fontFamily: fonts.regular,
-    fontSize: 13,
-  },
-  goldRule: {
-    marginTop: spacing.lg,
-    width: 42,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: colors.accent,
-  },
   timeCard: {
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.card,
     gap: spacing.md,
-    ...cardShadow,
   },
   timeHeader: {
     flexDirection: 'row',
@@ -477,9 +305,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.card,
-    ...cardShadow,
   },
   kpiIcon: {
     width: 34,
@@ -504,11 +329,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   sectionCard: {
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.card,
     gap: spacing.md,
-    ...cardShadow,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -541,31 +362,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
     paddingVertical: spacing.sm,
-  },
-  emptyArt: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  emptyCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.statusSurface,
-    borderWidth: 4,
-    borderColor: colors.background,
-  },
-  emptyDot: {
-    width: 8,
-    height: 8,
-    borderRadius: radius.pill,
-  },
-  emptyDotSmall: {
-    width: 6,
-    height: 6,
-    borderRadius: radius.pill,
   },
   emptyText: {
     color: colors.muted,
@@ -641,7 +437,7 @@ const styles = StyleSheet.create({
     borderTopEndRadius: 4,
   },
   chartLabelBox: {
-    height: 24,
+    height: 14,
     alignItems: 'center',
     justifyContent: 'flex-start',
   },
@@ -649,23 +445,15 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontFamily: fonts.medium,
     fontSize: 9,
-    lineHeight: 11,
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
-  },
-  chartMonth: {
-    color: colors.muted,
-    fontFamily: fonts.regular,
-    fontSize: 8,
-    lineHeight: 10,
+    lineHeight: 14,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
   chartToday: {
     color: colors.primaryEnd,
     fontFamily: fonts.medium,
-    fontSize: 8,
-    lineHeight: 24,
+    fontSize: 9,
+    lineHeight: 14,
     textAlign: 'center',
   },
   chartRangeRow: {

@@ -1,7 +1,15 @@
 {
   "app": "Supply Requests",
   "otherLanguage": "العربية",
-  "login": { "username": "Username", "password": "Password", "submit": "Sign in" },
+  "login": {
+    "portal": "Hospital portal",
+    "subtitle": "Secure access to supply management",
+    "title": "Sign in",
+    "hint": "Use your hospital account details",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in"
+  },
   "logout": "Sign out",
   "refresh": "Refresh",
   "empty": "Nothing here yet",
@@ -84,6 +92,7 @@
     "expiredAgo": "Expired"
   },
   "error": {
+    "required": "Enter your username and password",
     "network": "Cannot reach the server",
     "invalid_credentials": "Wrong username or password",
     "too_many_attempts": "Too many attempts, try again in 15 minutes",
