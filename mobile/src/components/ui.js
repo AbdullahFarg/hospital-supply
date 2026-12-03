@@ -55,8 +55,8 @@ export function Input({
 }) {
   const { i18n } = useTranslation();
   const [focused, setFocused] = useState(false);
-  // Text inputs don't honour start/end consistently across platforms, so align
-  // the value and placeholder to the active writing direction explicitly.
+  // TextInput on web does not resolve `start` against the RTL document, so
+  // align the value and placeholder to the active writing direction explicitly.
   const textAlign = i18n.dir() === 'rtl' ? 'right' : 'left';
   return (
     <TextInput
