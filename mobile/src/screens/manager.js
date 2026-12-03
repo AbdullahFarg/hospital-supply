@@ -1,130 +1,323 @@
+import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
-import { Card, colors, ErrorText, Muted, Row, Screen, Title } from '../components/ui';
-import { localName } from '../i18n';
+import {
+  ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View,
+} from 'react-native';
+import {
+  AlertRow, BarRow, DailyChart, DashboardHeader, EmptyState, ErrorBanner, KpiCard, SectionCard,
+} from '../components/dashboard';
+import { localName, toggleLanguage } from '../i18n';
 import { api } from '../lib/api';
+import { useSession } from '../lib/session';
 import { useLoad } from '../lib/use-load';
+import { colors, fonts, radius, spacing } from '../ui/theme';
 
 const load = () => api('/dashboard?days=14');
 
-function Stat({ label, value, note }) {
-  return (
-    <View style={{ flexGrow: 1, flexBasis: 150 }}>
-      <Card>
-        <Muted>{label}</Muted>
-        <Text style={{ fontSize: 26, fontWeight: '700' }}>{value}</Text>
-        {note && <Muted>{note}</Muted>}
-      </Card>
-    </View>
-  );
+const numberFormat = new Intl.NumberFormat('en-US');
+
+function formatNumber(value) {
+  if (value === null || value === undefined) return '—';
+  try {
+    return numberFormat.format(value);
+  } catch {
+    return String(value);
+  }
 }
 
-// A list with an optional bar showing each row relative to the largest.
-function Section({ title, rows }) {
-  const { t } = useTranslation();
-  const max = Math.max(1, ...rows.map((r) => r.bar ?? 0));
-  return (
-    <Card>
-      <Title>{title}</Title>
-      {rows.length === 0 && <Muted>{t('empty')}</Muted>}
-      {rows.map((row) => (
-        <View key={row.key} style={{ gap: 2 }}>
-          <Text>{row.label}</Text>
-          <Muted>{row.value}</Muted>
-          {row.bar !== undefined && (
-            <View
-              style={{
-                height: 6, borderRadius: 3, backgroundColor: colors.primary,
-                width: `${(row.bar / max) * 100}%`,
-              }}
-            />
-          )}
-        </View>
-      ))}
-    </Card>
-  );
+function formatDate(value, language) {
+  if (!value) return '—';
+  try {
+    const locale = language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';
+    return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' })
+      .format(new Date(`${value}T00:00:00`));
+  } catch {
+    return value;
+  }
 }
 
 export default function Manager() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { signOut } = useSession();
   const { data, error, loading, reload } = useLoad(load);
-  const s = data?.summary;
+  const period = data?.days ?? 14;
 
   const duration = (min) => {
-    if (min === null) return '—';
+    if (min === null || min === undefined) return '—';
     return min < 90
       ? t('dashboard.minutes', { count: min })
       : t('dashboard.hours', { value: (min / 60).toFixed(1) });
   };
 
+  const unitLabel = (unit) => t(`unit.${unit}`);
+  const errorMessage = error
+    ? t(`error.${error}`, { defaultValue: t('error.internal_error') })
+    : null;
+
+  const header = (
+    <DashboardHeader
+      period={period}
+      refreshing={loading}
+      onRefresh={reload}
+      onLanguage={toggleLanguage}
+      onLogout={signOut}
+    />
+  );
+
+  if (!data && loading) {
+    return (
+      <View style={styles.screen}>
+        <StatusBar style="light" />
+        {header}
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.primary} size="large" />
+        </View>
+      </View>
+    );
+  }
+
+  if (!data) {
+    return (
+      <View style={styles.screen}>
+        <StatusBar style="light" />
+        {header}
+        <View style={styles.content}>
+          <ErrorBanner message={errorMessage ?? t('error.internal_error')} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={reload}
+            style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
+          >
+            <Text style={styles.retryText}>{t('refresh')}</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  const s = data.summary;
+  const maxDepartment = Math.max(1, ...data.departments.map((d) => d.requests));
+  const maxShortage = Math.max(1, ...data.shortages.map((i) => i.times));
+
+  const kpis = [
+    {
+      key: 'requests',
+      icon: 'clipboard-text-outline',
+      label: t('dashboard.requests'),
+      value: formatNumber(s.requests),
+    },
+    {
+      key: 'pending',
+      icon: 'clock-outline',
+      label: t('dashboard.pending'),
+      value: formatNumber(s.pending_approval),
+    },
+    {
+      key: 'awaiting',
+      icon: 'store-clock-outline',
+      label: t('dashboard.awaiting'),
+      value: formatNumber(s.awaiting_store),
+    },
+    {
+      key: 'urgent',
+      icon: 'fire',
+      label: t('dashboard.urgent'),
+      value: formatNumber(s.urgent),
+    },
+    {
+      key: 'rejected',
+      icon: 'close-circle-outline',
+      label: t('dashboard.rejected'),
+      value: formatNumber(s.rejected),
+      tone: 'danger',
+    },
+    {
+      key: 'shortages',
+      icon: 'alert-outline',
+      label: t('dashboard.shortages'),
+      value: formatNumber(s.shortage_lines),
+      tone: 'danger',
+    },
+    {
+      key: 'approval',
+      icon: 'clock-fast',
+      label: t('dashboard.approvalTime'),
+      value: duration(s.approval_min_median),
+      note: t('dashboard.average', { value: duration(s.approval_min_avg) }),
+    },
+    {
+      key: 'fulfillment',
+      icon: 'package-variant-closed',
+      label: t('dashboard.fulfillmentTime'),
+      value: duration(s.fulfillment_min_median),
+      note: t('dashboard.average', { value: duration(s.fulfillment_min_avg) }),
+    },
+  ];
+
   return (
-    <Screen title={t('role.manager')} loading={loading} onRefresh={reload}>
-      <ErrorText code={error} />
-      {data && (
-        <>
-          <Muted>{t('dashboard.period', { count: data.days })}</Muted>
-          <Row>
-            <Stat
-              label={t('dashboard.approvalTime')}
-              value={duration(s.approval_min_median)}
-              note={t('dashboard.average', { value: duration(s.approval_min_avg) })}
+    <View style={styles.screen}>
+      <StatusBar style="light" />
+      {header}
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={(
+          <RefreshControl
+            refreshing={loading}
+            onRefresh={reload}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        )}
+      >
+        {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
+
+        <View style={styles.kpiGrid}>
+          {kpis.map((kpi) => (
+            <KpiCard
+              key={kpi.key}
+              icon={kpi.icon}
+              label={kpi.label}
+              value={kpi.value}
+              note={kpi.note}
+              tone={kpi.tone}
             />
-            <Stat
-              label={t('dashboard.fulfillmentTime')}
-              value={duration(s.fulfillment_min_median)}
-              note={t('dashboard.average', { value: duration(s.fulfillment_min_avg) })}
+          ))}
+        </View>
+
+        <SectionCard
+          icon="chart-box-outline"
+          title={t('dashboard.daily')}
+          hint={t('dashboard.dailyHint')}
+        >
+          <DailyChart daily={data.daily} />
+        </SectionCard>
+
+        <SectionCard
+          icon="office-building-outline"
+          title={t('dashboard.departments')}
+          hint={t('dashboard.departmentsHint')}
+        >
+          {data.departments.length === 0 && <EmptyState />}
+          {data.departments.map((department) => (
+            <BarRow
+              key={department.department_id}
+              label={localName(department)}
+              value={t('dashboard.requestsCount', { count: department.requests })}
+              ratio={department.requests / maxDepartment}
             />
-            <Stat label={t('dashboard.requests')} value={s.requests} />
-            <Stat label={t('dashboard.shortages')} value={s.shortage_lines} />
-            <Stat label={t('dashboard.urgent')} value={s.urgent} />
-            <Stat label={t('dashboard.rejected')} value={s.rejected} />
-            <Stat label={t('dashboard.pending')} value={s.pending_approval} />
-            <Stat label={t('dashboard.awaiting')} value={s.awaiting_store} />
-          </Row>
-          <Section
-            title={t('dashboard.lowStock')}
-            rows={data.low_stock.map((i) => ({
-              key: i.item_id,
-              label: localName(i),
-              value: `${t('store.inStock', { count: i.stock_qty })} · ${t('store.min', { count: i.min_qty })}`,
-            }))}
-          />
-          <Section
-            title={t('dashboard.expiring')}
-            rows={data.expiring.map((i) => ({
-              key: i.item_id,
-              label: localName(i),
-              value: `${i.expiry_date} · ${
-                i.days_left < 0 ? t('dashboard.expiredAgo') : t('dashboard.daysLeft', { count: i.days_left })
-              }`,
-            }))}
-          />
-          <Section
-            title={t('dashboard.departments')}
-            rows={data.departments.map((d) => ({
-              key: d.department_id, label: localName(d), value: String(d.requests), bar: d.requests,
-            }))}
-          />
-          <Section
-            title={t('dashboard.shortageItems')}
-            rows={data.shortages.map((i) => ({
-              key: i.item_id,
-              label: localName(i),
-              value: t('dashboard.shortageRow', { times: i.times, qty: i.missing_qty }),
-              bar: i.times,
-            }))}
-          />
-          <Section
-            title={t('dashboard.daily')}
-            rows={data.daily.map((d) => ({
-              key: d.day,
-              label: d.day,
-              value: t('dashboard.dailyRow', { requests: d.requests, units: d.units_issued }),
-              bar: d.units_issued,
-            }))}
-          />
-        </>
-      )}
-    </Screen>
+          ))}
+        </SectionCard>
+
+        <SectionCard
+          icon="alert-outline"
+          title={t('dashboard.shortageItems')}
+          hint={t('dashboard.shortageHint')}
+          tone="danger"
+        >
+          {data.shortages.length === 0 && <EmptyState />}
+          {data.shortages.map((item) => (
+            <BarRow
+              key={item.item_id}
+              label={localName(item)}
+              value={t('dashboard.shortageRow', {
+                times: item.times,
+                qty: item.missing_qty,
+                unit: unitLabel(item.unit),
+              })}
+              ratio={item.times / maxShortage}
+              tone="danger"
+            />
+          ))}
+        </SectionCard>
+
+        <SectionCard
+          icon="package-variant-closed"
+          title={t('dashboard.lowStock')}
+          hint={t('dashboard.lowStockHint')}
+          tone="warning"
+        >
+          {data.low_stock.length === 0 && <EmptyState />}
+          {data.low_stock.map((item) => (
+            <AlertRow
+              key={item.item_id}
+              icon="alert-outline"
+              label={localName(item)}
+              meta={t('dashboard.stockLine', {
+                stock: item.stock_qty,
+                min: item.min_qty,
+                unit: unitLabel(item.unit),
+              })}
+              badge={t('dashboard.belowMin')}
+              tone="warning"
+              badgeIcon="alert-outline"
+            />
+          ))}
+        </SectionCard>
+
+        <SectionCard
+          icon="calendar-clock"
+          title={t('dashboard.expiring')}
+          hint={t('dashboard.expiringHint')}
+          tone="warning"
+        >
+          {data.expiring.length === 0 && <EmptyState />}
+          {data.expiring.map((item) => {
+            const expired = item.days_left < 0;
+            const badge = expired
+              ? t('dashboard.expired')
+              : item.days_left === 0
+                ? t('dashboard.today')
+                : t('dashboard.daysLeft', { count: item.days_left });
+            return (
+              <AlertRow
+                key={item.item_id}
+                icon="calendar-clock"
+                label={localName(item)}
+                meta={t('dashboard.expiryLine', {
+                  date: formatDate(item.expiry_date, i18n.language),
+                  stock: item.stock_qty,
+                  unit: unitLabel(item.unit),
+                })}
+                badge={badge}
+                tone={expired ? 'danger' : 'warning'}
+              />
+            );
+          })}
+        </SectionCard>
+      </ScrollView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: {
+    padding: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+  },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  kpiGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  retry: {
+    minHeight: 46,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  retryText: {
+    color: '#FFFFFF',
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+  },
+  pressed: { opacity: 0.78 },
+});
