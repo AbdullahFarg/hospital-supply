@@ -1,0 +1,16 @@
+# Optional: only if you prefer Docker over a locally installed PostgreSQL.
+# Development credentials only.
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: hospital
+      POSTGRES_PASSWORD: hospital
+      POSTGRES_DB: hospital_supply
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+volumes:
+  pgdata:

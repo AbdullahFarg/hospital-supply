@@ -1,0 +1,42 @@
+import { Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { initLanguage } from '../i18n';
+import { SessionProvider, useSession } from '../lib/session';
+
+function Routes() {
+  const { loading, user } = useSession();
+  const [languageReady, setLanguageReady] = useState(false);
+
+  useEffect(() => {
+    initLanguage().finally(() => setLanguageReady(true));
+  }, []);
+
+  if (loading || !languageReady) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={Boolean(user)}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="new-request" />
+      </Stack.Protected>
+      <Stack.Protected guard={!user}>
+        <Stack.Screen name="login" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+export default function Layout() {
+  return (
+    <SessionProvider>
+      <Routes />
+    </SessionProvider>
+  );
+}
