@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text, View } from 'react-native';
+import { EmptyState } from '../components/feedback';
 import { RequestCard } from '../components/request-card';
-import { Button, ErrorText, Input, Muted, Row, Screen } from '../components/ui';
+import {
+  Button, ErrorText, Input, Row, Screen,
+} from '../components/ui';
 import { api } from '../lib/api';
 import { useLoad } from '../lib/use-load';
+import { colors, fonts, spacing } from '../ui/theme';
 
 const load = () => api('/requests?status=pending_approval&limit=100');
 
@@ -26,25 +31,57 @@ function Decision({ request, onDone }) {
   };
 
   if (rejecting) {
+    const canReject = Boolean(reason.trim()) && !busy;
     return (
-      <>
-        <Input placeholder={t('request.reason')} value={reason} onChangeText={setReason} />
+      <View style={styles.rejectBlock}>
+        <View style={styles.reasonField}>
+          <Text style={styles.reasonLabel}>{t('request.reason')}</Text>
+          <Input
+            accessibilityLabel={t('request.reason')}
+            multiline
+            numberOfLines={3}
+            value={reason}
+            onChangeText={setReason}
+            style={styles.reasonInput}
+          />
+          <Text style={styles.required}>{t('request.reasonRequired')}</Text>
+        </View>
         <Row>
           <Button
             kind="danger"
+            icon="close"
             title={t('request.confirmReject')}
-            disabled={busy || !reason.trim()}
+            disabled={!canReject}
+            loading={busy}
             onPress={() => send('reject', { reason })}
           />
-          <Button kind="outline" title={t('back')} onPress={() => setRejecting(false)} />
+          <Button
+            kind="outline"
+            title={t('back')}
+            disabled={busy}
+            onPress={() => setRejecting(false)}
+          />
         </Row>
-      </>
+      </View>
     );
   }
+
   return (
     <Row>
-      <Button title={t('request.approve')} disabled={busy} onPress={() => send('approve')} />
-      <Button kind="danger" title={t('request.reject')} onPress={() => setRejecting(true)} />
+      <Button
+        icon="check"
+        title={t('request.approve')}
+        disabled={busy}
+        loading={busy}
+        onPress={() => send('approve')}
+      />
+      <Button
+        kind="danger"
+        icon="close"
+        title={t('request.reject')}
+        disabled={busy}
+        onPress={() => setRejecting(true)}
+      />
     </Row>
   );
 }
@@ -62,7 +99,7 @@ export default function Approver() {
   return (
     <Screen title={t('role.approver')} loading={loading} onRefresh={reload}>
       <ErrorText code={actionError ?? error} />
-      {data?.requests.length === 0 && <Muted>{t('empty')}</Muted>}
+      {data?.requests.length === 0 && <EmptyState icon="check-circle-outline" />}
       {data?.requests.map((request) => (
         <RequestCard key={request.id} request={request}>
           <Decision request={request} onDone={done} />
@@ -71,3 +108,25 @@ export default function Approver() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  rejectBlock: { gap: spacing.md },
+  reasonField: { gap: 6 },
+  reasonLabel: {
+    color: colors.text,
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  reasonInput: {
+    minHeight: 92,
+    paddingTop: 12,
+    textAlignVertical: 'top',
+  },
+  required: {
+    color: colors.danger,
+    fontFamily: fonts.medium,
+    fontSize: 11,
+    lineHeight: 17,
+  },
+});
