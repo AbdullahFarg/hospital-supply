@@ -4,10 +4,20 @@ import { StyleSheet, Text, View } from 'react-native';
 import { localName } from '../i18n';
 import { colors, fonts, spacing } from '../ui/theme';
 import { StatusBadge, UrgentBadge } from './feedback';
-import { Card, Muted, Title } from './ui';
+import { Card, Title } from './ui';
+
+const pad = (value) => String(value).padStart(2, '0');
+
+function formatDateTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${day} · ${time}`;
+}
 
 export function RequestCard({ request, children, showLines = true }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   return (
     <Card>
       <Title>{t('request.title', { id: request.id })}</Title>
@@ -17,10 +27,14 @@ export function RequestCard({ request, children, showLines = true }) {
         {request.priority === 'urgent' ? <UrgentBadge /> : null}
       </View>
 
-      <Muted>
-        {localName(request, 'department_name')} · {request.requested_by_name} ·{' '}
-        {new Date(request.created_at).toLocaleString(i18n.language)}
-      </Muted>
+      <View style={styles.meta}>
+        <Text style={styles.metaText}>{localName(request, 'department_name')}</Text>
+        <Text style={styles.metaText}>{request.requested_by_name}</Text>
+        <View style={styles.metaDateRow}>
+          <Icon name="calendar-clock" size={13} color={colors.muted} />
+          <Text style={styles.metaDate}>{formatDateTime(request.created_at)}</Text>
+        </View>
+      </View>
 
       {showLines && (
         <View style={styles.lines}>
@@ -64,6 +78,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
+  },
+  meta: { gap: 2 },
+  metaText: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  metaDateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  metaDate: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    fontVariant: ['tabular-nums'],
   },
   lines: { gap: spacing.sm },
   line: { gap: 2 },
