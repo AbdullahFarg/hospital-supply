@@ -95,12 +95,13 @@ export function ErrorText({ code }) {
 }
 
 export function Screen({
-  title, subtitle, children, loading, onRefresh, footer,
+  title, subtitle, onBack, children, loading, onRefresh, footer,
 }) {
   return (
     <AppScreen
       title={title}
       subtitle={subtitle}
+      onBack={onBack}
       loading={loading}
       onRefresh={onRefresh}
       footer={footer}

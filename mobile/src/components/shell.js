@@ -12,10 +12,10 @@ import { cardShadow, colors, fonts, radius, spacing } from '../ui/theme';
 
 export function AppHeader({
   eyebrow, title, subtitle, subtitleIcon = 'calendar-clock',
-  onRefresh, refreshing, onLanguage, onLogout,
+  onBack, onRefresh, refreshing, onLanguage, onLogout,
   showLogout = true, compact = false, children, style,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { signOut } = useSession();
   const insets = useSafeAreaInsets();
   const languageHandler = onLanguage ?? toggleLanguage;
@@ -37,7 +37,25 @@ export function AppHeader({
       ]}
     >
       <View style={styles.headerTop}>
-        <Text style={styles.eyebrow} numberOfLines={1}>{eyebrow ?? t('app')}</Text>
+        <View style={styles.headerStart}>
+          {onBack ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('back')}
+              onPress={onBack}
+              style={({ pressed }) => [styles.backHit, pressed && styles.pressed]}
+            >
+              <View style={styles.backVisual}>
+                <Icon
+                  name={i18n.dir() === 'rtl' ? 'arrow-right' : 'arrow-left'}
+                  size={18}
+                  color="#FFFFFF"
+                />
+              </View>
+            </Pressable>
+          ) : null}
+          <Text style={styles.eyebrow} numberOfLines={1}>{eyebrow ?? t('app')}</Text>
+        </View>
         <View style={styles.headerActions}>
           {onRefresh ? (
             <Pressable
@@ -111,7 +129,8 @@ export function SurfaceCard({ children, style }) {
 }
 
 export function AppScreen({
-  title, subtitle, subtitleIcon, children, loading, onRefresh, footer, showLogout = true,
+  title, subtitle, subtitleIcon, onBack, children, loading, onRefresh, footer,
+  showLogout = true,
 }) {
   const insets = useSafeAreaInsets();
 
@@ -122,6 +141,7 @@ export function AppScreen({
         title={title}
         subtitle={subtitle}
         subtitleIcon={subtitleIcon}
+        onBack={onBack}
         compact
         refreshing={loading}
         onRefresh={onRefresh}
@@ -182,6 +202,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+  },
+  headerStart: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    flexShrink: 1,
+  },
+  backHit: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backVisual: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
   },
   eyebrow: {
     flexShrink: 1,

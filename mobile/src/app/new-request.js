@@ -6,7 +6,7 @@ import {
   ActivityIndicator, Pressable, StyleSheet, Text, View,
 } from 'react-native';
 import {
-  Button, Card, ErrorText, Muted, Row, Screen,
+  Button, Card, ErrorText, Muted, Screen,
 } from '../components/ui';
 import { localName } from '../i18n';
 import { api } from '../lib/api';
@@ -131,6 +131,7 @@ export default function NewRequest() {
   return (
     <Screen
       title={t('request.new')}
+      onBack={leave}
       footer={(
         <Button
           title={t('request.send', { count: chosen.length })}
@@ -140,10 +141,6 @@ export default function NewRequest() {
         />
       )}
     >
-      <Row>
-        <Button kind="outline" title={t('back')} onPress={leave} />
-      </Row>
-
       <Pressable
         accessibilityRole="switch"
         accessibilityLabel={t('request.urgent')}
