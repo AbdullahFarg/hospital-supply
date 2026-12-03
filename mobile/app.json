@@ -24,7 +24,8 @@
       "expo-router",
       "expo-localization",
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      "@react-native-vector-icons/material-design-icons"
     ],
     "scheme": "hospitalsupply"
   }
