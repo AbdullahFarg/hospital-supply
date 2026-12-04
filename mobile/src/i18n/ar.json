@@ -19,7 +19,8 @@
     "manager": "المدير العام",
     "reset": "رجّع البيانات من الأول",
     "confirm": "اضغط تاني للتأكيد",
-    "done": "البيانات رجعت من الأول"
+    "done": "البيانات رجعت من الأول",
+    "admin": "الأدمن"
   },
   "logout": "خروج",
   "refresh": "تحديث",
@@ -29,7 +30,8 @@
     "requester": "طلباتي",
     "approver": "موافقات القسم",
     "storekeeper": "المخزن",
-    "manager": "لوحة المتابعة"
+    "manager": "لوحة المتابعة",
+    "admin": "إدارة المستخدمين"
   },
   "status": {
     "pending_approval": "في انتظار الموافقة",
@@ -139,6 +141,41 @@
     "qty_exceeds_requested": "الكمية أكبر من المطلوب",
     "forbidden": "غير مسموح",
     "not_found": "غير موجود",
-    "internal_error": "حصل خطأ، حاول مرة أخرى"
+    "internal_error": "حصل خطأ، حاول مرة أخرى",
+    "username_taken": "اسم المستخدم موجود قبل كده",
+    "department_required": "اختار القسم",
+    "unknown_department": "القسم غير موجود",
+    "cannot_change_self": "مينفعش تغير دورك أو توقف نفسك"
+  },
+  "roleName": {
+    "requester": "ممرض",
+    "approver": "مدير القسم",
+    "storekeeper": "أمين المخزن",
+    "manager": "المدير العام",
+    "admin": "أدمن"
+  },
+  "admin": {
+    "add": "إضافة مستخدم",
+    "edit": "تعديل {{name}}",
+    "editShort": "تعديل",
+    "fullName": "الاسم",
+    "role": "الدور",
+    "department": "القسم",
+    "save": "حفظ",
+    "saved": "تم الحفظ",
+    "usernameHint": "3 حروف على الأقل: إنجليزي أو أرقام. مش هيتغير بعد كده",
+    "passwordHint": "{{count}} حروف على الأقل",
+    "changePassword": "تغيير الباسورد",
+    "passwordFor": "باسورد {{name}}",
+    "newPassword": "الباسورد الجديد",
+    "passwordSaved": "تم تغيير الباسورد",
+    "active": "نشط",
+    "inactive": "موقوف",
+    "activate": "تفعيل",
+    "deactivate": "إيقاف",
+    "deactivateQuestion": "المستخدم مش هيقدر يدخل بعد الإيقاف. متأكد؟",
+    "warnNoApprover": "تنبيه: القسم مش هيبقى فيه حد يوافق على الطلبات",
+    "warnRole": "تنبيه: لو عنده طلبات معلقة هتكمل، بس مش هيقدر يتابعها أو يلغيها بالدور الجديد",
+    "warnMove": "طلباته القديمة هتفضل على القسم القديم"
   }
 }

@@ -14,6 +14,7 @@ const accounts = [
   ['storekeeper', 'store', 'package-variant-closed'],
   ['manager', 'Booda', 'chart-box-outline'],
   ['manager', 'Goopy', 'chart-box-outline'],
+  ['admin', 'admin', 'account-cog-outline'],
 ];
 
 export function DemoPanel({ onPick, disabled }) {

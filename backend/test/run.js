@@ -11,7 +11,7 @@ const admin = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await admin.connect();
 await admin.query(`CREATE SCHEMA ${schema}`);
 try {
-  for (const args of [['src/db/migrate.js'], ['src/db/seed.js'], ['--test', 'test/api.test.js']]) {
+  for (const args of [['src/db/migrate.js'], ['src/db/seed.js'], ['--test', '--test-concurrency=1', 'test/api.test.js', 'test/users.test.js']]) {
     const { status } = spawnSync(process.execPath, args, { env, stdio: 'inherit' });
     if (status !== 0) {
       process.exitCode = 1;

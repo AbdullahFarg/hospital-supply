@@ -21,12 +21,13 @@ erDiagram
 |---|---|
 | hospitals | name_ar, name_en, timezone |
 | departments | name_ar, name_en |
-| users | username, password_hash, role, department_id, is_active |
+| users | username, password_hash, role (requester, approver, storekeeper, manager, admin), department_id, is_active |
 | items | sku, name_ar, name_en, unit, stock_qty, min_qty, expiry_date, is_active |
 | requests | department_id, requested_by, status, priority, decided_by, fulfilled_by, rejection_reason, created_at, decided_at, fulfilled_at, cancelled_at |
 | request_items | item_id, qty_requested, qty_fulfilled, shortage |
 | request_events | actor_id, from_status, to_status, note, created_at |
 | stock_movements | item_id, movement_type, qty_change, balance_after, request_id, created_by |
+| user_events | user_id, actor_id, action, changes (من غير باسوردات)، created_at. سجل تعديلات المستخدمين، ممنوع تعديله أو مسحه |
 
 كل الجداول (غير `hospitals`) فيها `hospital_id`.
 

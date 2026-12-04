@@ -73,6 +73,9 @@ BEGIN
     INSERT INTO users (hospital_id, username, password_hash, full_name, role)
     VALUES (h, prefix || 'manager', pw, 'General Manager', 'manager');
 
+    INSERT INTO users (hospital_id, username, password_hash, full_name, role)
+    VALUES (h, prefix || 'admin', pw, 'Administrator', 'admin');
+
     -- opening: stock received 15 days ago. Low openings produce shortages.
     FOR r IN SELECT * FROM (VALUES
         (1,  'GLV-M',  'قفازات طبية مقاس M', 'Examination gloves M',  'box',    400, 60, NULL::int),

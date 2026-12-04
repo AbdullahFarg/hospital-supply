@@ -19,7 +19,8 @@
     "manager": "General manager",
     "reset": "Reset demo data",
     "confirm": "Tap again to confirm",
-    "done": "Demo data was reset"
+    "done": "Demo data was reset",
+    "admin": "Admin"
   },
   "logout": "Sign out",
   "refresh": "Refresh",
@@ -29,7 +30,8 @@
     "requester": "My requests",
     "approver": "Department approvals",
     "storekeeper": "Store",
-    "manager": "Dashboard"
+    "manager": "Dashboard",
+    "admin": "Users"
   },
   "status": {
     "pending_approval": "Pending approval",
@@ -136,6 +138,41 @@
     "qty_exceeds_requested": "Quantity is more than requested",
     "forbidden": "Not allowed",
     "not_found": "Not found",
-    "internal_error": "Something went wrong, try again"
+    "internal_error": "Something went wrong, try again",
+    "username_taken": "That username is taken",
+    "department_required": "Choose a department",
+    "unknown_department": "Unknown department",
+    "cannot_change_self": "You cannot change your own role or deactivate yourself"
+  },
+  "roleName": {
+    "requester": "Nurse",
+    "approver": "Department head",
+    "storekeeper": "Storekeeper",
+    "manager": "General manager",
+    "admin": "Admin"
+  },
+  "admin": {
+    "add": "Add user",
+    "edit": "Edit {{name}}",
+    "editShort": "Edit",
+    "fullName": "Name",
+    "role": "Role",
+    "department": "Department",
+    "save": "Save",
+    "saved": "Saved",
+    "usernameHint": "At least 3 English letters or digits. Cannot be changed later",
+    "passwordHint": "At least {{count}} characters",
+    "changePassword": "Change password",
+    "passwordFor": "Password for {{name}}",
+    "newPassword": "New password",
+    "passwordSaved": "Password changed",
+    "active": "Active",
+    "inactive": "Deactivated",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "deactivateQuestion": "This user will no longer be able to sign in. Continue?",
+    "warnNoApprover": "Warning: the department will have nobody to approve requests",
+    "warnRole": "Warning: pending requests carry on, but they cannot follow or cancel them in the new role",
+    "warnMove": "Past requests stay with the old department"
   }
 }

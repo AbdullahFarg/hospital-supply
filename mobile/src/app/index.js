@@ -1,4 +1,5 @@
 import { useSession } from '../lib/session';
+import Admin from '../screens/admin';
 import Approver from '../screens/approver';
 import Manager from '../screens/manager';
 import Requester from '../screens/requester';
@@ -10,6 +11,7 @@ const screens = {
   approver: Approver,
   storekeeper: Storekeeper,
   manager: Manager,
+  admin: Admin,
 };
 
 export default function Home() {

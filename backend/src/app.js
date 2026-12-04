@@ -5,6 +5,7 @@ import { authRouter } from './routes/auth.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { itemsRouter } from './routes/items.js';
 import { requestsRouter } from './routes/requests.js';
+import { usersRouter } from './routes/users.js';
 
 export const app = express();
 
@@ -17,6 +18,7 @@ app.use('/auth', authRouter);
 app.use('/dashboard', dashboardRouter);
 app.use('/items', itemsRouter);
 app.use('/requests', requestsRouter);
+app.use('/users', usersRouter);
 
 app.use((req, res) => res.status(404).json({ error: 'not_found' }));
 

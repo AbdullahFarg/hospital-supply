@@ -15,6 +15,7 @@ const extraUsers = [
   ['103', 'Marim', 'approver'],
   ['104', 'Booda', 'manager'],
   ['105', 'Goopy', 'manager'],
+  ['106', 'admin', 'admin'],
 ];
 
 function addExtraUsers() {
@@ -25,9 +26,10 @@ function addExtraUsers() {
       id,
       username: name,
       full_name: name,
+      is_active: true,
       role,
       hospital_id: state.users[0].hospital_id,
-      department_id: role === 'manager' ? null : department,
+      department_id: role === 'requester' || role === 'approver' ? department : null,
     });
   });
 }
@@ -318,6 +320,68 @@ function dashboard() {
   };
 }
 
+const publicUser = ({ password, ...user }) => ({ ...user, is_active: user.is_active !== false });
+
+// Account management, mirroring backend/src/routes/users.js.
+function manageUsers(actor, { method, id, action, body }) {
+  if (actor.role !== 'admin') fail('forbidden', 403);
+  if (method === 'GET') {
+    const users = state.users.map(publicUser)
+      .sort((a, b) => a.username.toLowerCase().localeCompare(b.username.toLowerCase()));
+    return { users, departments: state.departments };
+  }
+  const roles = ['requester', 'approver', 'storekeeper', 'manager'];
+  const departmentFor = (role, departmentId) => {
+    if (role !== 'requester' && role !== 'approver') return null;
+    return byId(state.departments, departmentId)?.id ?? fail('department_required');
+  };
+  const checkPassword = (value) => {
+    if (!value || value.length < 4) fail('invalid_body');
+    return value;
+  };
+
+  if (!id) {
+    const username = body.username?.trim() ?? '';
+    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || !body.full_name || !roles.includes(body.role)) {
+      fail('invalid_body');
+    }
+    if (state.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+      fail('username_taken', 409);
+    }
+    const user = {
+      id: String(Math.max(...state.users.map((u) => Number(u.id))) + 1),
+      username,
+      full_name: body.full_name,
+      role: body.role,
+      department_id: departmentFor(body.role, body.department_id),
+      hospital_id: actor.hospital_id,
+      password: checkPassword(body.password),
+      is_active: true,
+    };
+    state.users.push(user);
+    return { user: publicUser(user) };
+  }
+
+  const user = byId(state.users, id) ?? fail('not_found', 404);
+  const self = user.id === actor.id;
+  if (user.role === 'admin' && !self) fail('forbidden', 403);
+  if (action === 'password') {
+    user.password = checkPassword(body.password);
+    return { ok: true };
+  }
+  if (self && (body.role !== undefined || body.is_active === false)) fail('cannot_change_self');
+  const role = body.role ?? user.role;
+  if (body.role !== undefined && !roles.includes(role)) fail('invalid_body');
+  const departmentId = body.department_id === undefined ? user.department_id : body.department_id;
+  Object.assign(user, {
+    department_id: departmentFor(role, departmentId),
+    role,
+    full_name: body.full_name ?? user.full_name,
+    is_active: body.is_active ?? user.is_active !== false,
+  });
+  return { user: publicUser(user) };
+}
+
 // The token is just the user id: there is nothing to protect on the device.
 export async function demoApi(path, { method = 'GET', body } = {}, token = null) {
   await load();
@@ -326,20 +390,28 @@ export async function demoApi(path, { method = 'GET', body } = {}, token = null)
 
   if (route === '/auth/login') {
     const user = state.users.find((u) => u.username.toLowerCase() === body.username.toLowerCase());
-    if (!user || body.password !== PASSWORD) fail('invalid_credentials', 401);
-    return { token: `demo:${user.id}`, user };
+    if (!user || user.is_active === false || body.password !== (user.password ?? PASSWORD)) {
+      fail('invalid_credentials', 401);
+    }
+    return { token: `demo:${user.id}`, user: publicUser(user) };
   }
-  const user = byId(state.users, token?.replace('demo:', '')) ?? fail('unauthorized', 401);
+  const user = byId(state.users, token?.replace('demo:', ''));
+  if (!user || user.is_active === false) fail('unauthorized', 401);
   const [, resource, id, action] = route.split('/');
 
-  if (route === '/auth/me') return { user };
+  if (route === '/auth/me') return { user: publicUser(user) };
+  if (resource === 'users') {
+    const result = manageUsers(user, { method, id, action, body });
+    if (method !== 'GET') await save();
+    return result;
+  }
   if (resource === 'dashboard') {
     if (user.role !== 'manager') fail('forbidden', 403);
     return dashboard();
   }
   if (resource === 'items') {
     if (method === 'GET') {
-      if (user.role === 'manager') fail('forbidden', 403);
+      if (user.role === 'manager' || user.role === 'admin') fail('forbidden', 403);
       return { items: state.items.map(withExpired) };
     }
     const item = receive(user, id, body);

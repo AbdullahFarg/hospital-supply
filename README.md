@@ -21,6 +21,7 @@ Supply requests between hospital departments and the central store, with a follo
 | Requester (nurse) | Create a request in three taps, mark it urgent, follow it, cancel it while pending |
 | Approver (department head) | Approve or reject their department's requests; rejection requires a reason |
 | Storekeeper | Fulfil fully or partially (shortages are recorded), receive stock, see low and out-of-stock items |
+| Admin | Add and edit users (role, department), deactivate, reset passwords; every change is logged |
 | Manager | Read-only dashboard for the last 14 days: approval and fulfilment times, shortages, daily requests, top departments, low and expiring stock |
 
 Request lifecycle: `pending_approval → approved → fulfilled | partially_fulfilled`, or `rejected` / `cancelled`.
@@ -54,6 +55,12 @@ npm run seed                  # demo data, empty database only
 npm start
 ```
 
+On a database that already has data, create the first administrator with:
+
+```powershell
+$env:ADMIN_PASSWORD='choose-one'; npm run create-admin -- admin
+```
+
 **3. Start the app** (second terminal):
 
 ```powershell
@@ -75,6 +82,7 @@ Password for all: `demo1234` (local demo only).
 | Approver | `head.er`, `head.icu`, `head.surgery`, `head.inward` |
 | Storekeeper | `store` |
 | Manager | `manager` |
+| Admin | `admin` |
 
 A second hospital, used to test tenant isolation, has the same names prefixed with `b.`
 
@@ -89,6 +97,7 @@ A second hospital, used to test tenant isolation, has the same names prefixed wi
 | `POST /requests/:id/approve`, `POST /requests/:id/reject` | approver |
 | `POST /requests/:id/fulfill` | storekeeper |
 | `GET /dashboard` | manager |
+| `GET /users`, `POST /users`, `PATCH /users/:id`, `POST /users/:id/password` | admin |
 
 ## Tests
 
@@ -112,7 +121,7 @@ More detail: [schema](docs/SCHEMA.md) · [product](PRODUCT.md) · [design](DESIG
 ## Known limitations
 
 - No HTTPS: it is required before any real use.
-- No screens for managing users, departments or items.
+- No screens for managing departments or items.
 - No notifications, purchasing or batch tracking.
 - Issuing an expired item shows a warning only.
 - Tested in a browser at phone size, not yet on a physical device.
