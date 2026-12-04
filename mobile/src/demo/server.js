@@ -5,7 +5,32 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import seed from './seed.json';
 
 const KEY = 'demo_state';
-const PASSWORD = 'demo1234';
+export const PASSWORD = '1959';
+
+// Extra accounts for the person trying the demo. Nurses and heads are all in
+// the first department so that they see each other's requests.
+const extraUsers = [
+  ['101', 'Aghapy', 'requester'],
+  ['102', 'Goopa', 'approver'],
+  ['103', 'Marim', 'approver'],
+  ['104', 'Booda', 'manager'],
+  ['105', 'Goopy', 'manager'],
+];
+
+function addExtraUsers() {
+  const department = state.departments[0].id;
+  extraUsers.forEach(([id, name, role]) => {
+    if (byId(state.users, id)) return;
+    state.users.push({
+      id,
+      username: name,
+      full_name: name,
+      role,
+      hospital_id: state.users[0].hospital_id,
+      department_id: role === 'manager' ? null : department,
+    });
+  });
+}
 const DAY = 86400000;
 
 export class DemoError extends Error {
@@ -48,6 +73,7 @@ async function load() {
   if (!state) {
     const saved = await AsyncStorage.getItem(KEY);
     state = saved ? JSON.parse(saved) : fresh();
+    addExtraUsers();
   }
   return state;
 }
@@ -299,7 +325,7 @@ export async function demoApi(path, { method = 'GET', body } = {}, token = null)
   const query = Object.fromEntries(search.split('&').filter(Boolean).map((p) => p.split('=')));
 
   if (route === '/auth/login') {
-    const user = state.users.find((u) => u.username === body.username.toLowerCase());
+    const user = state.users.find((u) => u.username.toLowerCase() === body.username.toLowerCase());
     if (!user || body.password !== PASSWORD) fail('invalid_credentials', 401);
     return { token: `demo:${user.id}`, user };
   }

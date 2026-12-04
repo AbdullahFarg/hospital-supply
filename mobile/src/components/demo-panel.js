@@ -8,10 +8,12 @@ import { SurfaceCard } from './shell';
 import { Button, Muted } from './ui';
 
 const accounts = [
-  ['requester', 'nurse.er', 'account-heart-outline'],
-  ['approver', 'head.er', 'check-decagram-outline'],
+  ['requester', 'Aghapy', 'account-heart-outline'],
+  ['approver', 'Goopa', 'check-decagram-outline'],
+  ['approver', 'Marim', 'check-decagram-outline'],
   ['storekeeper', 'store', 'package-variant-closed'],
-  ['manager', 'manager', 'chart-box-outline'],
+  ['manager', 'Booda', 'chart-box-outline'],
+  ['manager', 'Goopy', 'chart-box-outline'],
 ];
 
 export function DemoPanel({ onPick, disabled }) {
@@ -30,10 +32,10 @@ export function DemoPanel({ onPick, disabled }) {
       <Muted>{t('demo.hint')}</Muted>
       {accounts.map(([role, username, icon]) => (
         <Button
-          key={role}
+          key={username}
           kind="outline"
           icon={icon}
-          title={t(`demo.${role}`)}
+          title={`${t(`demo.${role}`)} · ${username}`}
           disabled={disabled}
           onPress={() => onPick(username)}
         />

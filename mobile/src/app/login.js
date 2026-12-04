@@ -9,6 +9,7 @@ import { DemoPanel } from '../components/demo-panel';
 import { SupplyIllustration } from '../components/illustrations';
 import { AppHeader, SurfaceCard } from '../components/shell';
 import { Button, ErrorText, Input } from '../components/ui';
+import { PASSWORD } from '../demo/server';
 import { DEMO } from '../lib/api';
 import { useSession } from '../lib/session';
 import { colors, fonts, spacing } from '../ui/theme';
@@ -113,7 +114,7 @@ export default function Login() {
                 onPress={() => submit()}
               />
             </SurfaceCard>
-            {DEMO ? <DemoPanel disabled={busy} onPick={(name) => submit(name, 'demo1234')} /> : null}
+            {DEMO ? <DemoPanel disabled={busy} onPick={(name) => submit(name, PASSWORD)} /> : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -10,7 +10,17 @@
     "password": "Password",
     "submit": "Sign in"
   },
-  "demo": {"title":"Demo version: pick a role","hint":"Fake data, stored on this device only","requester":"Emergency nurse","approver":"Emergency head","storekeeper":"Storekeeper","manager":"General manager","reset":"Reset demo data","confirm":"Tap again to confirm","done":"Demo data was reset"},
+  "demo": {
+    "title": "Demo version: pick a role",
+    "hint": "Fake data, stored on this device only",
+    "requester": "Nurse",
+    "approver": "Department head",
+    "storekeeper": "Store",
+    "manager": "General manager",
+    "reset": "Reset demo data",
+    "confirm": "Tap again to confirm",
+    "done": "Demo data was reset"
+  },
   "logout": "Sign out",
   "refresh": "Refresh",
   "empty": "Nothing here yet",
@@ -29,7 +39,13 @@
     "rejected": "Rejected",
     "cancelled": "Cancelled"
   },
-  "unit": { "piece": "piece", "box": "box", "pack": "pack", "bottle": "bottle", "roll": "roll" },
+  "unit": {
+    "piece": "piece",
+    "box": "box",
+    "pack": "pack",
+    "bottle": "bottle",
+    "roll": "roll"
+  },
   "request": {
     "new": "New request",
     "title": "Request #{{id}}",
