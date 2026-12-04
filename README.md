@@ -1,87 +1,124 @@
-# Hospital Supply Requests (v0)
+# Hospital Supply Requests
 
-- `CLAUDE.md` / `PROJECT_BRIEF.md`: النطاق والقواعد
-- `docs/SCHEMA.md`: شرح الـ Schema
-- `backend/`: migrations وseed
-- `mobile/`: تطبيق Expo (لاحقاً)
+Supply requests between hospital departments and the central store, with a follow-up dashboard for management. Arabic and English, RTL and LTR.
 
-## التشغيل (PowerShell)
+> **Status: early trial version (v0).** Not production-ready. All data shown here is demo data.
 
-1. ثبّت Node.js LTS وافتح Terminal جديد:
+**باختصار:** نظام لطلبات المستلزمات بين الأقسام والمخزن الرئيسي في المستشفيات: طلب ← موافقة ← تنفيذ ← لوحة المدير.
 
-       winget install OpenJS.NodeJS.LTS
+<p>
+  <img src="docs/screenshots/login.png" width="19%" alt="Sign in">
+  <img src="docs/screenshots/new-request.png" width="19%" alt="New request">
+  <img src="docs/screenshots/approvals.png" width="19%" alt="Department approvals">
+  <img src="docs/screenshots/store.png" width="19%" alt="Store queue">
+  <img src="docs/screenshots/dashboard-en.png" width="19%" alt="Manager dashboard">
+</p>
 
-2. اعمل مستخدم وقاعدة بيانات (هيطلب باسورد `postgres`):
+## What it does
 
-       & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -c "CREATE ROLE hospital LOGIN PASSWORD 'hospital'" -c "CREATE DATABASE hospital_supply OWNER hospital"
-
-3. شغّل:
-
-       cd backend
-       Copy-Item .env.example .env
-       npm install
-       npm run migrate
-       npm run seed
-
-## مستخدمين تجريبيين (الباسورد: `demo1234`)
-
-| الدور | المستخدم |
+| Role | Can |
 |---|---|
-| requester | `nurse.er`, `nurse.icu`, `nurse.surgery`, `nurse.inward` |
-| approver | `head.er`, `head.icu`, `head.surgery`, `head.inward` |
-| storekeeper | `store` |
-| manager | `manager` |
+| Requester (nurse) | Create a request in three taps, mark it urgent, follow it, cancel it while pending |
+| Approver (department head) | Approve or reject their department's requests; rejection requires a reason |
+| Storekeeper | Fulfil fully or partially (shortages are recorded), receive stock, see low and out-of-stock items |
+| Manager | Read-only dashboard for the last 14 days: approval and fulfilment times, shortages, daily requests, top departments, low and expiring stock |
 
-المستشفى التانية (لاختبار العزل) نفس الأسماء وقبلها `b.` مثل `b.manager`.
+Request lifecycle: `pending_approval → approved → fulfilled | partially_fulfilled`, or `rejected` / `cancelled`.
 
-## تجربة الـ Auth
+## Tech stack
 
-بعد خطوات التشغيل، حط قيمة `JWT_SECRET` في `backend/.env` (الطريقة مكتوبة في الملف)، وبعدين:
+- **Backend:** Node.js (ESM), Express, PostgreSQL with plain SQL, zod, JWT
+- **App:** Expo (React Native) for iOS, Android and web, expo-router, i18next
+- **Design principles:** every row is scoped by hospital, permissions are checked on the server, stock changes run in a locked transaction, and every status change is logged
 
-    npm start
+## Getting started
 
-وفي Terminal تاني:
+Requirements: Node.js 20.6 or later, and PostgreSQL 18 (local, or `docker compose up -d`, which listens on port 5433).
 
-    $r = Invoke-RestMethod http://localhost:3000/auth/login -Method Post -ContentType 'application/json' -Body '{"username":"nurse.er","password":"demo1234"}'
-    Invoke-RestMethod http://localhost:3000/auth/me -Headers @{ Authorization = "Bearer $($r.token)" }
+The commands below are for PowerShell on Windows.
 
-## API الطلبات والمخزون
+**1. Create the database** (skip when using Docker):
 
-| الطريقة والمسار | مين |
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -c "CREATE ROLE hospital LOGIN PASSWORD 'hospital'" -c "CREATE DATABASE hospital_supply OWNER hospital"
+```
+
+**2. Start the API:**
+
+```powershell
+cd backend
+Copy-Item .env.example .env   # then set DATABASE_URL and JWT_SECRET
+npm install
+npm run migrate
+npm run seed                  # demo data, empty database only
+npm start
+```
+
+**3. Start the app** (second terminal):
+
+```powershell
+cd mobile
+npm install
+npm run web      # browser
+npm start        # phone: scan the QR code with Expo Go
+```
+
+A phone must be on the same Wi-Fi network as the computer. Allow Node.js on private networks if Windows Firewall asks. To use another API address, set `EXPO_PUBLIC_API_URL` in `mobile/.env`.
+
+### Demo accounts
+
+Password for all: `demo1234` (local demo only).
+
+| Role | Users |
 |---|---|
-| GET /items | requester, approver, storekeeper |
-| POST /items/:id/receive | storekeeper |
-| GET /requests , GET /requests/:id | requester (طلباته)، approver (قسمه)، storekeeper (الموافق عليها والمنفذة) |
-| POST /requests , POST /requests/:id/cancel | requester |
-| POST /requests/:id/approve , POST /requests/:id/reject | approver |
-| POST /requests/:id/fulfill | storekeeper |
+| Requester | `nurse.er`, `nurse.icu`, `nurse.surgery`, `nurse.inward` |
+| Approver | `head.er`, `head.icu`, `head.surgery`, `head.inward` |
+| Storekeeper | `store` |
+| Manager | `manager` |
 
-## الاختبارات
+A second hospital, used to test tenant isolation, has the same names prefixed with `b.`
 
-من فولدر `backend`:
+## API
 
-    npm test
+| Endpoint | Roles |
+|---|---|
+| `GET /items` | requester, approver, storekeeper |
+| `POST /items/:id/receive` | storekeeper |
+| `GET /requests`, `GET /requests/:id` | requester (own), approver (own department), storekeeper (approved and fulfilled) |
+| `POST /requests`, `POST /requests/:id/cancel` | requester |
+| `POST /requests/:id/approve`, `POST /requests/:id/reject` | approver |
+| `POST /requests/:id/fulfill` | storekeeper |
+| `GET /dashboard` | manager |
 
-بتشتغل في schema مؤقتة وبتتمسح بعدها، فالبيانات التجريبية مش بتتغير.
+## Tests
 
-## تشغيل التطبيق
+```powershell
+cd backend
+npm test
+```
 
-محتاج Terminal للسيرفر و Terminal تاني للتطبيق.
+Tests run in a temporary schema that is dropped afterwards, so demo data is not changed.
 
-    cd backend
-    npm start
+## Project layout
 
-    cd mobile
-    npm install
-    npm run web        # على المتصفح
-    npm start          # على الموبايل: امسح الـ QR بتطبيق Expo Go
+```
+backend/   API, migrations, demo seed, tests
+mobile/    Expo app
+docs/      Schema notes, screenshots
+```
 
-على الموبايل: لازم الموبايل والكمبيوتر على نفس شبكة الـ Wi-Fi، ولو Windows Firewall سأل عن Node.js وافق على الشبكات الخاصة (Private).
-التطبيق بيوصل للـ API على نفس الكمبيوتر تلقائياً، ولو عايز عنوان تاني حط `EXPO_PUBLIC_API_URL` في `mobile/.env`.
+More detail: [schema](docs/SCHEMA.md) · [product](PRODUCT.md) · [design](DESIGN.md) · [backlog](BACKLOG.md)
 
-## قبل الـ Pilot
+## Known limitations
 
-- السيرفر شغال HTTP من غير تشفير: لازم HTTPS.
-- امسح المستخدمين التجريبيين (`demo1234`) واستخدم قاعدة بيانات جديدة.
-- حدد `CORS_ORIGIN` بعنوان نسخة الويب.
-- مفيش لسه شاشة لإضافة المستخدمين والأقسام والأصناف: بتتضاف في قاعدة البيانات.
+- No HTTPS: it is required before any real use.
+- No screens for managing users, departments or items.
+- No notifications, purchasing or batch tracking.
+- Issuing an expired item shows a warning only.
+- Tested in a browser at phone size, not yet on a physical device.
+
+Before any pilot: add HTTPS, use a fresh database without demo users, and set `CORS_ORIGIN`.
+
+## License
+
+Proprietary. All rights reserved. See [LICENSE](LICENSE).

@@ -1,0 +1,14 @@
+Copyright (c) 2026 Abdullah Farag. All rights reserved.
+
+This software and its documentation are proprietary. No permission is granted to
+use, copy, modify, merge, publish, distribute, sublicense, or sell any part of
+this repository without prior written permission from the copyright holder.
+
+Third-party components are not covered by this notice and remain under their own
+licenses. This includes the npm dependencies, the IBM Plex Sans Arabic font
+(SIL Open Font License), the files derived from the Expo project template
+(see mobile/LICENSE), and the agent tooling under .opencode/.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
