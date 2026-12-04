@@ -5,9 +5,11 @@ import {
   KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DemoPanel } from '../components/demo-panel';
 import { SupplyIllustration } from '../components/illustrations';
 import { AppHeader, SurfaceCard } from '../components/shell';
 import { Button, ErrorText, Input } from '../components/ui';
+import { DEMO } from '../lib/api';
 import { useSession } from '../lib/session';
 import { colors, fonts, spacing } from '../ui/theme';
 
@@ -29,16 +31,16 @@ export default function Login() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const submit = async () => {
+  const submit = async (name = username, secret = password) => {
     if (busy) return;
-    if (!username.trim() || !password) {
+    if (!name.trim() || !secret) {
       setError('required');
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await signIn(username.trim(), password);
+      await signIn(name.trim(), secret);
     } catch (err) {
       setError(err.code ?? 'internal_error');
       setBusy(false);
@@ -99,7 +101,7 @@ export default function Login() {
                   secureTextEntry
                   value={password}
                   onChangeText={change(setPassword)}
-                  onSubmitEditing={submit}
+                  onSubmitEditing={() => submit()}
                 />
               </Field>
 
@@ -108,9 +110,10 @@ export default function Login() {
               <Button
                 title={t('login.submit')}
                 loading={busy}
-                onPress={submit}
+                onPress={() => submit()}
               />
             </SurfaceCard>
+            {DEMO ? <DemoPanel disabled={busy} onPick={(name) => submit(name, 'demo1234')} /> : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

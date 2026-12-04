@@ -10,6 +10,7 @@
     "password": "Password",
     "submit": "Sign in"
   },
+  "demo": {"title":"Demo version: pick a role","hint":"Fake data, stored on this device only","requester":"Emergency nurse","approver":"Emergency head","storekeeper":"Storekeeper","manager":"General manager","reset":"Reset demo data","confirm":"Tap again to confirm","done":"Demo data was reset"},
   "logout": "Sign out",
   "refresh": "Refresh",
   "empty": "Nothing here yet",

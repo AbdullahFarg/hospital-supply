@@ -1,4 +1,8 @@
 import Constants from 'expo-constants';
+import { demoApi } from '../demo/server';
+
+// Offline demo build: data lives on the device and no server is needed.
+export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 
 // A phone running the dev build reaches the API on the same computer that serves
 // the app. Override with EXPO_PUBLIC_API_URL.
@@ -24,6 +28,14 @@ export class ApiError extends Error {
 }
 
 export async function api(path, { method = 'GET', body } = {}) {
+  if (DEMO) {
+    try {
+      return await demoApi(path, { method, body }, token);
+    } catch (err) {
+      if (err.status === 401 && token) onUnauthorized();
+      throw new ApiError(err.code ?? 'internal_error', err.status ?? 500);
+    }
+  }
   let res;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
